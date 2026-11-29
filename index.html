@@ -452,6 +452,17 @@ function insightCard() {
       <div class="xs mut" style="margin-top:4px">průměrná domácnost ${kc(r.b)}</div></div></div>`;
   // doporučení
   const tips = [];
+  // 1) skutečný poměr příspěvků vs. domluva (poslední tři měsíce)
+  const gv = ins.ms.reduce((t, m) => t + month(m).got.verca, 0) / ins.ms.length, gd = ins.ms.reduce((t, m) => t + month(m).got.domin, 0) / ins.ms.length;
+  const gt = gv + gd;
+  if (gt > 0) {
+    const diff = gv - gt * sh, real = Math.round(gv / gt * 100);
+    if (Math.abs(diff) > 500) tips.push(['alert', `Domluva je ${set.share}:${100 - set.share}, ale ve skutečnosti posíláte ${real}:${100 - real}. ${diff > 0 ? N.verca : N.domin} tak posílá o ${kc(Math.abs(diff))} měsíčně víc, než by měl${diff > 0 ? 'a' : ''}, to je ${kc(Math.abs(diff) * 12)} za rok. Buď upravte trvalé příkazy, nebo poměr.`]);
+  }
+  // 2) stačí to, co posíláme, na běžný měsíc?
+  const typVar = Object.entries(ins.avg).filter(([c]) => c !== 'cestovani' && c !== 'zdravi').reduce((t, [, v]) => t + v, 0);
+  const monthCost = Math.round((rent + typVar) / 100) * 100, gap = monthCost - inc;
+  if (gap > 500) { const up = Math.ceil(gap / 1000) * 1000; tips.push(['alert', `Běžný měsíc vás stojí asi ${kc(monthCost)} (nájem a platby ${kc(rent)} + běžné útraty ${kc(Math.round(typVar / 100) * 100)}), ale posíláte ${kc(inc)}. Měsíčně tak chybí asi ${kc(gap)} a bere se to z úspor na účtu. Návrh: posílat o ${kc(up)} víc, ${N.verca} +${kc(up * sh)} a ${N.domin} +${kc(up * (1 - sh))}.`]); }
   const rentPct = Math.round(rent / inc * 100);
   tips.push(['home', `Nájem a pravidelné platby berou <b>${rentPct} %</b> z toho, co měsíčně posíláte. Na všechno ostatní zbývá ${kc(inc - rent)}. Průměrná dvoučlenná domácnost dá za bydlení a energie kolem ${kc(BENCH.bydleni)}, jenže včetně lidí ve vlastním bytě. U nájmu v novostavbě je vyšší částka běžná, jen počítejte s tím, že rozpočet na zbytek je tím menší.`]);
   const over = cmp.filter(r => r.c !== 'cestovani' && r.v > r.b * 1.2 && r.v - r.b > 800).sort((a, b) => (b.v - b.b) - (a.v - a.b)).slice(0, 2);
