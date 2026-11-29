@@ -17,30 +17,33 @@ html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 -apple-sy
 body{padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 40px);max-width:560px;margin:0 auto}
 h1{font-size:22px;margin:0}h2{font-size:17px;margin:0 0 14px}
 .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
-.ib{background:var(--card);border:0;color:var(--tx);width:40px;height:40px;border-radius:50%;font-size:18px;cursor:pointer}
+.hbtn{border:0;background:var(--card2);color:var(--tx);width:44px;height:44px;border-radius:50%;display:grid;place-items:center;cursor:pointer}.hbtn svg{width:22px;height:22px}
+.ico{width:36px;height:36px;border-radius:50%;background:var(--card2);display:inline-grid;place-items:center;flex:none}.ico svg{width:19px;height:19px}
+.lbl{display:flex;align-items:center;gap:12px}
 .card{background:var(--card);border-radius:var(--r);padding:20px;margin:14px 0}
 .mut{color:var(--mut)}.sm{font-size:14px}.xs{font-size:12.5px}
-.hero{text-align:center;padding:26px 0 18px}
-.mnav{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:6px}
-.mnav button{background:none;border:0;color:var(--mut);font-size:22px;cursor:pointer;padding:4px 10px}
-.mnav b{font-size:15px;font-weight:600;min-width:120px}
-.ring{position:relative;width:230px;height:230px;margin:10px auto 0}
+.hero{text-align:center;padding:64px 0 40px}
+.mnav{display:inline-flex;align-items:center;background:var(--card2);border-radius:999px;margin:0 auto 6px}
+.mnav button{background:none;border:0;color:var(--tx);min-width:40px;min-height:40px;font-size:18px;cursor:pointer;border-radius:999px}
+.mnav b{font-size:15px;font-weight:500;padding:0 6px}
+.ring{position:relative;width:230px;height:230px;margin:0 auto}
 .ring svg{transform:rotate(-90deg)}
-.ring .in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.big{font-size:34px;font-weight:700;letter-spacing:-.5px}
+.ring .in{position:absolute;inset:42px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px}
+.big{font-size:34px;font-weight:700;letter-spacing:-.5px;line-height:1}
+.big small{font-size:.6em;font-weight:600;margin-right:6px}
 .pill{display:inline-block;padding:8px 14px;border-radius:999px;background:var(--card2);font-size:14px;margin-top:14px}
 .pill.red{background:#3a1f2a;color:var(--red)}.pill.grn{background:#1d3329;color:var(--grn)}
-.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0}.row>b,.row>span:last-child{white-space:nowrap}
 .row+.row{border-top:1px solid var(--line)}
 .bar{height:12px;border-radius:8px;background:var(--card2);overflow:hidden;display:flex}
 .bar i{display:block;height:100%}
 .who{display:flex;gap:12px;margin:8px 0 14px}
-.who div{flex:1;background:var(--card2);border-radius:16px;padding:14px}
+.who>div{flex:1;background:var(--card2);border-radius:16px;padding:16px}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
 details summary{list-style:none;cursor:pointer}details summary::-webkit-details-marker{display:none}
 .cat{padding:10px 0}.cat+.cat{border-top:1px solid var(--line)}
-.cat .bar{height:8px;margin-top:7px}
-.sub{padding:6px 0 4px 30px;font-size:14px}
+.cat .bar{height:8px;margin:8px 0 0 48px}
+.sub{padding:6px 0 4px 48px;font-size:14px}
 .btn{display:block;width:100%;border:0;border-radius:16px;padding:15px;font-size:16px;font-weight:600;background:var(--vio);color:#1a1424;cursor:pointer;margin-top:12px}
 .btn.ghost{background:var(--card2);color:var(--tx)}
 input,select{width:100%;background:var(--card2);border:1px solid var(--line);color:var(--tx);border-radius:14px;padding:13px 14px;font-size:16px;font-family:inherit}
@@ -50,7 +53,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:12px 0 6px}
 .sheet{position:fixed;inset:0;background:#0009;display:none;align-items:flex-end;justify-content:center;z-index:9}
 .sheet.on{display:flex}
 .sheet>div{background:var(--card);width:100%;max-width:560px;border-radius:26px 26px 0 0;padding:22px 18px calc(env(safe-area-inset-bottom) + 22px);max-height:88vh;overflow:auto}
-.tx{display:flex;justify-content:space-between;gap:10px;padding:10px 0;font-size:14.5px;cursor:pointer}
+.tx{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;font-size:14.5px;cursor:pointer}
 .tx+.tx{border-top:1px solid var(--line)}
 .tx .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pos{color:var(--grn)}.neg{color:var(--tx)}
@@ -69,6 +72,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:12px 0 6px}
 // ---------- pomocné ----------
 const $ = s => document.querySelector(s);
 const kc = v => (Math.round(v) || 0).toLocaleString('cs-CZ').replace(/ /g, ' ') + ' Kč';
+const num = v => (Math.round(v) || 0).toLocaleString('cs-CZ').replace(/\u00a0/g, ' ');
 const MES = ['leden','únor','březen','duben','květen','červen','červenec','srpen','září','říjen','listopad','prosinec'];
 const MES2 = ['lednu','únoru','březnu','dubnu','květnu','červnu','červenci','srpnu','září','říjnu','listopadu','prosinci'];
 const mName = m => MES[+m.slice(5) - 1] + ' ' + m.slice(0, 4);
@@ -79,17 +83,28 @@ const norm = s => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '
 function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
 function toast(t) { const e = $('#toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(e._t); e._t = setTimeout(() => e.style.display = 'none', 2600); }
 
+const ICONS = {
+  home: 'M3 11l9-8 9 8M5 10v10h14V10', repeat: 'M4 9a7 7 0 0 1 13-3l2 2M20 15a7 7 0 0 1-13 3l-2-2M19 4v4h-4M5 20v-4h4',
+  basket: 'M4 9h16l-2 11H6zM8 9l4-6 4 6', bag: 'M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2', fork: 'M7 3v8a2 2 0 0 0 2 2v8M7 3v5M10 3v5M17 3c-2 2-2 6 0 8v10',
+  plane: 'M2 13l20-8-7 16-3-7z', car: 'M5 16l1.5-6h11L19 16M3 16h18v3H3zM7 19v2M17 19v2', dots: 'M6 12h.01M12 12h.01M18 12h.01',
+  cash: 'M3 7h18v10H3zM12 12m-2.5 0a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0', back: 'M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3',
+  up: 'M12 15V3m0 0-5 5m5-5 5 5M4 21h16', gear: 'M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4',
+  heart: 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z', check: 'M5 12l5 5L20 7', alert: 'M12 8v5M12 17h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',
+  key: 'M14 10a4 4 0 1 0-1.2 2.8L20 20M17 17l2-2', mail: 'M3 6h18v12H3zM3 7l9 6 9-6', x: 'M6 6l12 12M18 6L6 18'
+};
+const ic = (n, col) => `<svg viewBox="0 0 24 24" fill="none" stroke="${col || 'currentColor'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${ICONS[n] || ICONS.dots}"/></svg>`;
+const icoB = (n, col) => `<span class="ico">${ic(n, col || 'var(--vio)')}</span>`;
 const CATS = [
-  { id: 'najem', n: 'Nájem', e: '🏠' },
-  { id: 'pravidelne', n: 'Pravidelné platby', e: '🔁' },
-  { id: 'jidlo', n: 'Nákupy jídla', e: '🛒' },
-  { id: 'domacnost', n: 'Domácnost', e: '🧺' },
-  { id: 'restaurace', n: 'Restaurace a kavárny', e: '🍝' },
-  { id: 'cestovani', n: 'Výlety a cesty', e: '✈️' },
-  { id: 'auto', n: 'Auto a doprava', e: '🚗' },
-  { id: 'ostatni', n: 'Ostatní', e: '✨' },
-  { id: 'prispevek', n: 'Příspěvek na účet', e: '💸' },
-  { id: 'vratka', n: 'Vratka', e: '↩️' }
+  { id: 'najem', n: 'Nájem', e: 'home' },
+  { id: 'pravidelne', n: 'Pravidelné platby', e: 'repeat' },
+  { id: 'jidlo', n: 'Nákupy jídla', e: 'basket' },
+  { id: 'domacnost', n: 'Domácnost', e: 'bag' },
+  { id: 'restaurace', n: 'Restaurace a kavárny', e: 'fork' },
+  { id: 'cestovani', n: 'Výlety a cesty', e: 'plane' },
+  { id: 'auto', n: 'Auto a doprava', e: 'car' },
+  { id: 'ostatni', n: 'Ostatní', e: 'dots' },
+  { id: 'prispevek', n: 'Příspěvek na účet', e: 'cash' },
+  { id: 'vratka', n: 'Vratka', e: 'back' }
 ];
 const CAT = Object.fromEntries(CATS.map(c => [c.id, c]));
 const FIXED = ['najem', 'pravidelne'];
@@ -260,7 +275,7 @@ function yearSplit(y) {
 // ---------- vykreslení ----------
 function ringSvg(frac, col) {
   const R = 100, C = 2 * Math.PI * R, f = Math.max(0, Math.min(1, frac));
-  return `<svg width="230" height="230" viewBox="0 0 230 230"><circle cx="115" cy="115" r="${R}" fill="none" stroke="#2a2436" stroke-width="16"/>
+  return `<svg width="230" height="230" viewBox="0 0 230 230" style="overflow:visible"><circle cx="115" cy="115" r="${R}" fill="none" stroke="#2a2436" stroke-width="16"/>
   <circle cx="115" cy="115" r="${R}" fill="none" stroke="${col}" stroke-width="16" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - f)}" style="transition:stroke-dashoffset 1s ease;filter:drop-shadow(0 0 10px ${col}66)"/></svg>`;
 }
 function render() {
@@ -276,10 +291,10 @@ function render() {
   // kategorie
   const cats = Object.entries(x.byCat).map(([c, l]) => [c, -l.reduce((s, t) => s + +t.a, 0), l]).filter(c => c[1] > 0).sort((a, b) => b[1] - a[1]);
   const maxC = Math.max(1, ...cats.map(c => c[1]));
-  const fixedRows = [['🏠', 'Nájem', set.rent], ...set.regular.map(r => ['🔁', r.name, +r.amount])];
+  const fixedRows = [['home', 'Nájem', set.rent], ...set.regular.map(r => ['repeat', r.name, +r.amount])];
   const planned = set.regular.map(r => norm(r.name)).filter(Boolean);
   const paidFix = {}; for (const t of x.tx) if (t.cat === 'pravidelne' && t.a < 0) { const k = merchant(t); if (!planned.some(pn => norm(k).includes(pn))) paidFix[k] = (paidFix[k] || 0) - +t.a; }
-  for (const [k, v] of Object.entries(paidFix)) fixedRows.push(['🔁', k, v]);
+  for (const [k, v] of Object.entries(paidFix)) fixedRows.push(['repeat', k, v]);
 
   // rozdělení příspěvků
   const tot = x.got.verca + x.got.domin;
@@ -287,7 +302,7 @@ function render() {
   const diffV = y.got.verca - yt * sh;
   let fair;
   if (yt === 0) fair = 'Zatím tu nejsou žádné příspěvky.';
-  else if (Math.abs(diffV) < 500) fair = `Letos to sedí přesně podle domluvy ${set.share}:${100 - set.share}. 🤝`;
+  else if (Math.abs(diffV) < 500) fair = `Letos to sedí přesně podle domluvy ${set.share}:${100 - set.share}.`;
   else if (diffV > 0) fair = `Letos poslala <b>${N.verca}</b> o <b>${kc(diffV)}</b> víc, než je její ${set.share}% podíl.`;
   else fair = `Letos poslal <b>${N.domin}</b> o <b>${kc(-diffV)}</b> víc, než je jeho ${100 - set.share}% podíl.`;
 
@@ -295,10 +310,11 @@ function render() {
   const plansHtml = S.plans.map(p => afford(p, rv)).join('');
 
   $('#app').innerHTML = `
-  <div class="top"><h1>Společné finance</h1><div style="display:flex;gap:8px"><button class="ib" id="bImp" title="Nahrát pohyby">⤒</button><button class="ib" id="bSet" title="Nastavení">⚙︎</button></div></div>
+  <div class="top"><h1>Společné finance</h1><div style="display:flex;gap:8px"><button class="hbtn" id="bImp" aria-label="Nahrát pohyby">${ic('up')}</button><button class="hbtn" id="bSet" aria-label="Nastavení">${ic('gear')}</button></div></div>
   <div class="hero">
-    <div class="mnav"><button id="mPrev">‹</button><b>${mName(m)}</b><button id="mNext" ${isCur ? 'style="visibility:hidden"' : ''}>›</button></div>
-    <div class="ring">${ringSvg(frac, col)}<div class="in"><div class="mut sm">${x.left >= 0 ? (isCur ? 'zbývá do konce měsíce' : 'zbylo') : 'chybí'}</div><div class="big" style="color:${col}">${kc(Math.abs(x.left))}</div><div class="mut xs">z ${kc(x.free)} po nájmu a platbách</div></div></div>
+    <div class="ring">${ringSvg(frac, col)}<div class="in"><div class="mut sm">${x.left >= 0 ? (isCur ? 'zbývá' : 'zbylo') : 'chybí'}</div><div class="big" style="color:${col}"><small>Kč</small>${Math.abs(Math.round(x.left)).toLocaleString('cs-CZ').replace(/\u00a0/g, ' ')}</div><div class="mut xs">z ${kc(x.free)}</div></div></div>
+  </div>
+  <div style="text-align:center;margin:0 0 22px"><div class="mnav"><button id="mPrev" aria-label="Předchozí měsíc">‹</button><b>${mName(m)}</b><button id="mNext" aria-label="Další měsíc" ${isCur ? 'style="visibility:hidden"' : ''}>›</button></div><div class="mut xs" style="margin-top:12px">po nájmu a pravidelných platbách</div>
     ${status}
   </div>
 
@@ -306,8 +322,8 @@ function render() {
     <h2>Kdo kolik poslal</h2>
     <div class="bar" style="height:14px">${tot ? `<i style="width:${x.got.verca / tot * 100}%;background:var(--v)"></i><i style="width:${x.got.domin / tot * 100}%;background:var(--d)"></i>` : ''}</div>
     <div class="who">
-      <div><span class="dot" style="background:var(--v)"></span><b>${N.verca}</b><div class="big" style="font-size:22px;margin-top:4px">${kc(x.got.verca)}</div><div class="mut xs">${missing.verca ? `ještě ${kc(missing.verca)} z ${kc(x.exp.verca)}` : `domluveno ${kc(x.exp.verca)} ✓`}</div></div>
-      <div><span class="dot" style="background:var(--d)"></span><b>${N.domin}</b><div class="big" style="font-size:22px;margin-top:4px">${kc(x.got.domin)}</div><div class="mut xs">${missing.domin ? `ještě ${kc(missing.domin)} z ${kc(x.exp.domin)}` : `domluveno ${kc(x.exp.domin)} ✓`}</div></div>
+      <div><span class="dot" style="background:var(--v)"></span><b>${N.verca}</b><div class="big" style="font-size:24px;margin-top:10px;white-space:nowrap"><small>Kč</small>${num(x.got.verca)}</div><div class="mut xs" style="margin-top:10px">${missing.verca ? `ještě ${kc(missing.verca)} z ${kc(x.exp.verca)}` : `domluveno ${kc(x.exp.verca)}`}</div></div>
+      <div><span class="dot" style="background:var(--d)"></span><b>${N.domin}</b><div class="big" style="font-size:24px;margin-top:10px;white-space:nowrap"><small>Kč</small>${num(x.got.domin)}</div><div class="mut xs" style="margin-top:10px">${missing.domin ? `ještě ${kc(missing.domin)} z ${kc(x.exp.domin)}` : `domluveno ${kc(x.exp.domin)}`}</div></div>
     </div>
     <div class="sm">${fair}</div>
     <details style="margin-top:12px"><summary class="mut sm">Po měsících ›</summary>
@@ -319,13 +335,13 @@ function render() {
 
   <div class="card">
     <h2>Na co jde společný účet</h2>
-    <details class="cat"><summary><div class="row" style="padding:0"><span>🏠 Nájem a pravidelné platby</span><b>${kc(x.fixed)}</b></div><div class="bar"><i style="width:100%;background:var(--vio);opacity:.55"></i></div></summary>
-      ${fixedRows.map(r => `<div class="sub row" style="padding:4px 0 4px 30px"><span>${r[0]} ${esc(r[1])}</span><span>${kc(r[2])}</span></div>`).join('')}
+    <details class="cat"><summary><div class="row" style="padding:0"><span class="lbl">${icoB('home')}Nájem a pravidelné platby</span><b>${kc(x.fixed)}</b></div><div class="bar"><i style="width:100%;background:var(--vio);opacity:.55"></i></div></summary>
+      ${fixedRows.map(r => `<div class="sub row" style="padding:4px 0 4px 48px"><span class="mut">${esc(r[1])}</span><span>${kc(r[2])}</span></div>`).join('')}
     </details>
     ${cats.map(([c, v, l]) => {
       const mer = {}; for (const t of l) { const k = merchant(t); mer[k] = (mer[k] || 0) - +t.a; }
-      return `<details class="cat"><summary><div class="row" style="padding:0"><span>${CAT[c]?.e || '✨'} ${CAT[c]?.n || c}</span><b>${kc(v)}</b></div><div class="bar"><i style="width:${v / maxC * 100}%;background:var(--vio)"></i></div></summary>
-      ${Object.entries(mer).sort((a, b) => b[1] - a[1]).map(([k, s]) => `<div class="sub row" style="padding:4px 0 4px 30px"><span class="mut">${esc(k)}</span><span>${kc(s)}</span></div>`).join('')}</details>`;
+      return `<details class="cat"><summary><div class="row" style="padding:0"><span class="lbl">${icoB(CAT[c]?.e)}${CAT[c]?.n || c}</span><b>${kc(v)}</b></div><div class="bar"><i style="width:${v / maxC * 100}%;background:var(--vio)"></i></div></summary>
+      ${Object.entries(mer).sort((a, b) => b[1] - a[1]).map(([k, s]) => `<div class="sub row" style="padding:4px 0 4px 48px"><span class="mut">${esc(k)}</span><span>${kc(s)}</span></div>`).join('')}</details>`;
     }).join('') || `<div class="mut sm" style="margin-top:8px">${S.tx.length ? 'V tomhle měsíci zatím žádné další útraty.' : 'Nahraj export pohybů z George (tlačítko ⤒ nahoře).'}</div>`}
   </div>
 
@@ -341,7 +357,7 @@ function render() {
 
   <div class="card">
     <details><summary><h2 style="margin:0">Všechny pohyby v ${MES2[+m.slice(5) - 1]} <span class="chip">${x.tx.length}</span></h2></summary>
-    <div style="margin-top:10px">${x.tx.slice().sort((a, b) => String(b.d).localeCompare(String(a.d))).map(t => `<div class="tx" data-id="${t.id}"><div class="n">${CAT[t.cat]?.e || '•'} ${esc(merchant(t))}${t.who ? ` <span class="chip">${N[t.who]}</span>` : ''}<div class="mut xs">${+String(t.d).slice(8)}. ${+String(t.d).slice(5, 7)}. · ${CAT[t.cat]?.n || ''}</div></div><b class="${t.a > 0 ? 'pos' : 'neg'}">${t.a > 0 ? '+' : ''}${kc(t.a)}</b></div>`).join('') || '<div class="mut sm">Nic.</div>'}</div></details>
+    <div style="margin-top:10px">${x.tx.slice().sort((a, b) => String(b.d).localeCompare(String(a.d))).map(t => `<div class="tx" data-id="${t.id}"><div class="lbl" style="min-width:0">${icoB(CAT[t.cat]?.e)}<div class="n">${esc(merchant(t))}${t.who ? ` <span class="chip">${N[t.who]}</span>` : ''}<div class="mut xs">${+String(t.d).slice(8)}. ${+String(t.d).slice(5, 7)}. · ${CAT[t.cat]?.n || ''}</div></div></div><b class="${t.a > 0 ? 'pos' : 'neg'}">${t.a > 0 ? '+' : ''}${kc(t.a)}</b></div>`).join('') || '<div class="mut sm">Nic.</div>'}</div></details>
   </div>
   <input type="file" id="fImp" accept=".csv,.xlsx,.xls,text/csv" style="display:none">`;
 
@@ -362,14 +378,14 @@ function afford(p, rv) {
   const nowLeft = Math.max(0, month(cur).left);
   const avail = rv.reserve + nowLeft + Math.max(0, rv.avg) * ahead;
   let head, col;
-  if (p.price <= avail) { head = `✅ Ano, ${ahead ? 'do té doby na to budete mít' : 'máte na to'}`; col = 'var(--grn)'; }
+  if (p.price <= avail) { head = `Ano, ${ahead ? 'do té doby na to budete mít' : 'máte na to'}`; col = 'var(--grn)'; }
   else {
     const gap = p.price - avail;
     const more = rv.avg > 0 ? Math.ceil(gap / rv.avg) : null;
-    head = `🟠 Zatím chybí ${kc(gap)}`; col = 'var(--red)';
+    head = `Zatím chybí ${kc(gap)}`; col = 'var(--red)';
     head += `<div class="sm mut" style="margin-top:6px">${more && more <= 24 ? `Stačí počkat ještě ${more} ${more === 1 ? 'měsíc' : more < 5 ? 'měsíce' : 'měsíců'}, nebo doplnit:` : 'Doplnit by bylo potřeba:'} ${N.verca} ${kc(gap * sh)}, ${N.domin} ${kc(gap * (1 - sh))}</div>`;
   }
-  return `<div class="res"><div class="row" style="padding:0"><b>${esc(p.name)}</b><span>${kc(p.price)}<button data-delplan="${p.id}" style="background:none;border:0;color:var(--mut);font-size:16px;margin-left:6px;cursor:pointer">✕</button></span></div>
+  return `<div class="res"><div class="row" style="padding:0"><b>${esc(p.name)}</b><span>${kc(p.price)}<button data-delplan="${p.id}" style="background:none;border:0;color:var(--mut);width:28px;height:28px;padding:5px;margin-left:4px;cursor:pointer;vertical-align:middle">${ic('x')}</button></span></div>
     <div style="margin-top:8px;color:${col}">${head}</div>
     <div class="mut xs" style="margin-top:8px">${p.month && p.month !== cur ? 'V ' + MES2[+p.month.slice(5) - 1] + ' · ' : ''}podíl ${N.verca} ${kc(p.price * sh)} · ${N.domin} ${kc(p.price * (1 - sh))}</div></div>`;
 }
@@ -404,7 +420,7 @@ function txSheet(id) {
   const t = S.tx.find(x => x.id === id); if (!t) return;
   const N = S.set.names;
   openSheet(`<h2>${esc(merchant(t))}</h2><div class="mut sm">${esc(t.descr)}<br>${t.d} · <b>${kc(t.a)}</b></div>
-  <label>Kategorie</label><select id="eCat">${CATS.map(c => `<option value="${c.id}" ${c.id === t.cat ? 'selected' : ''}>${c.e} ${c.n}</option>`).join('')}</select>
+  <label>Kategorie</label><select id="eCat">${CATS.map(c => `<option value="${c.id}" ${c.id === t.cat ? 'selected' : ''}>${c.n}</option>`).join('')}</select>
   <label>${t.a > 0 ? 'Kdo poslal' : 'Kdo zaplatil ze svého (jen u ručně přidaných)'}</label><select id="eWho"><option value="">—</option><option value="verca" ${t.who === 'verca' ? 'selected' : ''}>${N.verca}</option><option value="domin" ${t.who === 'domin' ? 'selected' : ''}>${N.domin}</option></select>
   <button class="btn" id="eSave">Uložit</button>${t.manual ? '<button class="btn ghost" id="eDel">Smazat</button>' : ''}`);
   $('#eSave').onclick = async () => { const patch = { cat: $('#eCat').value, who: $('#eWho').value || null }; try { await db.updTx(id, patch); Object.assign(t, patch); closeSheet(); render(); } catch (e) { toast(e.message); } };
@@ -417,7 +433,7 @@ function manualSheet() {
   <label>Kdo platil</label><select id="mWho"><option value="verca" ${me === 'verca' ? 'selected' : ''}>${N.verca}</option><option value="domin" ${me === 'domin' ? 'selected' : ''}>${N.domin}</option></select>
   <label>Za co</label><input id="mNote" placeholder="Booking – Pec pod Sněžkou">
   <div class="two"><div><label>Částka</label><input id="mAmt" inputmode="numeric" placeholder="Kč"></div><div><label>Datum</label><input id="mDate" type="date" value="${new Date().toISOString().slice(0, 10)}"></div></div>
-  <label>Kategorie</label><select id="mCat">${CATS.filter(c => !['prispevek', 'vratka'].includes(c.id)).map(c => `<option value="${c.id}" ${c.id === 'cestovani' ? 'selected' : ''}>${c.e} ${c.n}</option>`).join('')}</select>
+  <label>Kategorie</label><select id="mCat">${CATS.filter(c => !['prispevek', 'vratka'].includes(c.id)).map(c => `<option value="${c.id}" ${c.id === 'cestovani' ? 'selected' : ''}>${c.n}</option>`).join('')}</select>
   <button class="btn" id="mSave">Přidat</button>`);
   $('#mSave').onclick = async () => {
     const a = parseFloat(($('#mAmt').value || '').replace(/\s/g, '').replace(',', '.')); if (!(a > 0)) return toast('Napiš částku');
@@ -438,7 +454,7 @@ function settingsSheet() {
   <label>Rezerva na účtu na začátku nahraných dat</label><input id="sBuf" inputmode="numeric" value="${s.buffer || 0}">
   <button class="btn" id="sSave">Uložit</button>
   <div class="card" style="background:var(--card2);margin-top:18px">
-    <b>${hasDomin ? '✓ ' + N.domin + ' je připojený' : 'Připojit ' + N.domin}</b>
+    <b>${hasDomin ? N.domin + ' je připojený' : 'Připojit ' + N.domin}</b>
     ${hasDomin ? '' : `<div class="sm mut" style="margin-top:6px">${N.domin} si otevře tuhle stránku, zadá svůj e-mail a pak tenhle kód:</div><div class="big" id="inv" style="letter-spacing:4px;margin-top:8px">${s.invite || '······'}</div><button class="btn ghost" id="sInv" style="padding:11px;font-size:14px">${s.invite ? 'Nový kód' : 'Vytvořit kód'}</button>`}
   </div>
   ${demo ? '' : '<button class="btn ghost" id="sOut">Odhlásit se z tohoto zařízení</button>'}`);
@@ -453,14 +469,14 @@ function settingsSheet() {
   if ($('#sInv')) $('#sInv').onclick = async () => { const code = String(Math.floor(100000 + Math.random() * 900000)); try { await db.setSetting('invite', code); S.set.invite = code; $('#inv').textContent = code; } catch (e) { toast(e.message); } };
   if ($('#sOut')) $('#sOut').onclick = async () => { await sb.auth.signOut(); location.reload(); };
 }
-const regRow = r => `<div class="reg"><input placeholder="Název" value="${esc(r.name)}"><input inputmode="numeric" placeholder="Kč" value="${r.amount}"><button data-rm>✕</button></div>`;
+const regRow = r => `<div class="reg"><input placeholder="Název" value="${esc(r.name)}"><input inputmode="numeric" placeholder="Kč" value="${r.amount}"><button data-rm aria-label="Odebrat">×</button></div>`;
 
 // ---------- přihlášení ----------
 function loginView(msg) {
-  $('#app').innerHTML = `<div class="center"><div style="font-size:44px">💞</div><h1 style="margin:10px 0 6px">Společné finance</h1><div class="mut">Přihlášení stačí jednou na každém zařízení.</div>
+  $('#app').innerHTML = `<div class="center"><span class="ico" style="width:64px;height:64px"><svg viewBox="0 0 24 24" fill="none" stroke="var(--v)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:32px;height:32px"><path d="${ICONS.heart}"/></svg></span><h1 style="margin:10px 0 6px">Společné finance</h1><div class="mut">Přihlášení stačí jednou na každém zařízení.</div>
   <label>Tvůj e-mail</label><input id="lEm" type="email" autocomplete="email" placeholder="jmeno@email.cz">
   <button class="btn" id="lGo">Poslat přihlašovací e-mail</button>
-  <div id="lCode" style="display:none" class="mut sm"><p style="margin-top:18px">📬 E-mail je na cestě. Otevři ho <b>na tomhle zařízení</b> a klikni na <b>Sign in</b>.</p><p>Na iPhonu se nejdřív přihlas v Safari a teprve potom si appku přidej na plochu (Sdílet → Přidat na plochu).</p></div>
+  <div id="lCode" style="display:none" class="mut sm"><p style="margin-top:18px">E-mail je na cestě. Otevři ho <b>na tomhle zařízení</b> a klikni na <b>Sign in</b>.</p><p>Na iPhonu se nejdřív přihlas v Safari a teprve potom si appku přidej na plochu (Sdílet → Přidat na plochu).</p></div>
   ${msg ? `<div class="pill red" style="margin-top:16px">${msg}</div>` : ''}</div>`;
   $('#lGo').onclick = async () => {
     const email = $('#lEm').value.trim(); if (!email) return;
@@ -470,7 +486,7 @@ function loginView(msg) {
   };
 }
 function joinView() {
-  $('#app').innerHTML = `<div class="center"><div style="font-size:44px">🔑</div><h1 style="margin:10px 0 6px">Skoro hotovo</h1><div class="mut">Přihlášen/a jako ${esc(S.user.email)}. Zadej kód, který Verča vidí v nastavení appky.</div>
+  $('#app').innerHTML = `<div class="center"><span class="ico" style="width:64px;height:64px"><svg viewBox="0 0 24 24" fill="none" stroke="var(--vio)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:32px;height:32px"><path d="${ICONS.key}"/></svg></span><h1 style="margin:10px 0 6px">Skoro hotovo</h1><div class="mut">Přihlášen/a jako ${esc(S.user.email)}. Zadej kód, který Verča vidí v nastavení appky.</div>
   <input id="jCode" inputmode="numeric" maxlength="6" placeholder="Kód" style="margin-top:16px;letter-spacing:6px;text-align:center;font-size:22px"><button class="btn" id="jGo">Připojit se</button>
   <button class="btn ghost" id="jOut">Jiný e-mail</button></div>`;
   $('#jGo').onclick = async () => { const { data, error } = await sb.rpc('join_household', { code: $('#jCode').value.trim() }); if (error || !data) return toast('Kód nesedí'); boot(); };
