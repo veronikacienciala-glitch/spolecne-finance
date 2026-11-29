@@ -88,6 +88,7 @@ const ICONS = {
   basket: 'M4 9h16l-2 11H6zM8 9l4-6 4 6', bag: 'M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2', fork: 'M7 3v8a2 2 0 0 0 2 2v8M7 3v5M10 3v5M17 3c-2 2-2 6 0 8v10',
   plane: 'M2 13l20-8-7 16-3-7z', car: 'M5 16l1.5-6h11L19 16M3 16h18v3H3zM7 19v2M17 19v2', dots: 'M6 12h.01M12 12h.01M18 12h.01',
   cash: 'M3 7h18v10H3zM12 12m-2.5 0a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0', back: 'M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3',
+  cal: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', left: 'M15 6l-6 6 6 6',
   up: 'M12 15V3m0 0-5 5m5-5 5 5M4 21h16', gear: 'M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4',
   heart: 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z', check: 'M5 12l5 5L20 7', alert: 'M12 8v5M12 17h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',
   sofa: 'M4 11V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v3M3 11h18v6H3zM5 17v2M19 17v2', pulse: 'M3 12h4l2-6 4 12 2-6h6', gift: 'M4 10h16v10H4zM3 7h18v3H3zM12 7v13M12 7c-2-4-6-3-5 0M12 7c2-4 6-3 5 0',
@@ -402,7 +403,56 @@ function ringSvg(frac, col) {
   return `<svg width="230" height="230" viewBox="0 0 230 230" style="overflow:visible"><circle cx="115" cy="115" r="${R}" fill="none" stroke="#2a2436" stroke-width="16"/>
   <circle cx="115" cy="115" r="${R}" fill="none" stroke="${col}" stroke-width="16" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - f)}" style="transition:stroke-dashoffset 1s ease;filter:drop-shadow(0 0 10px ${col}66)"/></svg>`;
 }
+function miniRing(frac, col, size) {
+  const r = size / 2 - 7, C = 2 * Math.PI * r, f = Math.max(0, Math.min(1, frac));
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="transform:rotate(-90deg)"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="#2a2436" stroke-width="8"/>${f > 0 ? `<circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${col}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C * f} ${C}"/>` : ''}</svg>`;
+}
+function renderRok() {
+  const y = S.y, set = S.set, N = set.names, sh = set.share / 100;
+  const ms = Array.from({ length: 12 }, (_, i) => y + '-' + String(i + 1).padStart(2, '0'));
+  const have = new Set(months());
+  let sent = 0, spent = 0; const got = { verca: 0, domin: 0 }; const byCat = {}; let fixed = 0;
+  const cells = ms.map((mm, i) => {
+    if (!have.has(mm)) return `<div style="text-align:center;opacity:.35"><div style="position:relative;width:78px;height:78px;margin:0 auto">${miniRing(0, 'var(--vio)', 78)}</div><div class="sm" style="margin-top:8px">${MES[i]}</div><div class="mut xs">bez dat</div></div>`;
+    const x = month(mm); const se = x.got.verca + x.got.domin + x.other, sp = x.fixedPaid + x.variable;
+    sent += se; spent += sp; got.verca += x.got.verca; got.domin += x.got.domin; fixed += x.fixedPaid;
+    for (const [c, l] of Object.entries(x.byCat)) byCat[c] = (byCat[c] || 0) - l.reduce((s, t) => s + +t.a, 0);
+    const pct = se > 0 ? Math.round(sp / se * 100) : 0, col = sp > se ? 'var(--red)' : 'var(--vio)';
+    return `<button data-gom="${mm}" style="background:none;border:0;color:var(--tx);cursor:pointer;padding:0;font:inherit"><div style="position:relative;width:78px;height:78px;margin:0 auto">${miniRing(se > 0 ? sp / se : 0, col, 78)}<div style="position:absolute;inset:0;display:grid;place-items:center;font-weight:700;font-size:15px;color:${sp > se ? 'var(--red)' : 'var(--tx)'}">${pct} %</div></div><div class="sm" style="margin-top:8px;font-weight:600">${MES[i]}</div><div class="mut xs">${num(sp / 1000)} z ${num(se / 1000)} tis.</div></button>`;
+  }).join('');
+  const tot = got.verca + got.domin, diffV = got.verca - tot * sh;
+  const fair = !tot ? '' : Math.abs(diffV) < 500 ? `Za rok to sedí přesně podle domluvy ${set.share}:${100 - set.share}.` : diffV > 0 ? `Za rok poslala <b>${N.verca}</b> o <b>${kc(diffV)}</b> víc, než je její ${set.share}% podíl.` : `Za rok poslal <b>${N.domin}</b> o <b>${kc(-diffV)}</b> víc, než je jeho ${100 - set.share}% podíl.`;
+  const cats = [['najem', fixed], ...Object.entries(byCat)].filter(c => c[1] > 0).sort((a, b) => b[1] - a[1]); const maxC = Math.max(1, ...cats.map(c => c[1]));
+  const yrs = [...new Set(months().map(m => m.slice(0, 4)))];
+  $('#app').innerHTML = `
+  <div class="top"><div style="display:flex;align-items:center;gap:12px"><button class="hbtn" id="bBack" aria-label="Zpět">${ic('left')}</button><h1>Rok ${y}</h1></div>
+    ${yrs.length > 1 ? `<div class="mnav" style="margin:0"><button id="yPrev" ${yrs[0] >= y ? 'style="visibility:hidden"' : ''}>‹</button><b>${y}</b><button id="yNext" ${yrs[yrs.length - 1] <= y ? 'style="visibility:hidden"' : ''}>›</button></div>` : ''}</div>
+  <div class="two" style="gap:12px;margin:40px 0 8px">
+    <div class="card" style="margin:0"><div class="mut sm">Poslali jsme</div><div class="big" style="font-size:24px;margin-top:8px;white-space:nowrap;color:var(--grn)"><small>Kč</small>${num(sent)}</div></div>
+    <div class="card" style="margin:0"><div class="mut sm">Utratili jsme</div><div class="big" style="font-size:24px;margin-top:8px;white-space:nowrap;color:${spent > sent ? 'var(--red)' : 'var(--tx)'}"><small>Kč</small>${num(spent)}</div></div>
+  </div>
+  <div class="card">
+    <h2>Měsíc po měsíci</h2>
+    <div class="mut sm" style="margin:-6px 0 18px">Kolik procent z poslaných peněz jsme v každém měsíci utratili. Pod kroužkem je útrata z poslaného v tisících. Klepnutím otevřeš měsíc.</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:22px 8px">${cells}</div>
+  </div>
+  <div class="card">
+    <h2>Kdo kolik poslal za rok</h2>
+    <div class="bar" style="height:14px">${tot ? `<i style="width:${got.verca / tot * 100}%;background:var(--v)"></i><i style="width:${got.domin / tot * 100}%;background:var(--d)"></i>` : ''}</div>
+    <div class="row sm" style="margin-top:10px"><span><span class="dot" style="background:var(--v)"></span>${N.verca}</span><b>${kc(got.verca)}</b></div>
+    <div class="row sm"><span><span class="dot" style="background:var(--d)"></span>${N.domin}</span><b>${kc(got.domin)}</b></div>
+    <div class="sm" style="margin-top:10px">${fair}</div>
+  </div>
+  <div class="card">
+    <h2>Na co šly peníze za rok</h2>
+    ${cats.map(([c, v]) => `<div class="cat"><div class="row" style="padding:0"><span class="lbl">${icoB(c === 'najem' ? 'home' : CAT[c]?.e)}${c === 'najem' ? 'Nájem a pravidelné platby' : CAT[c]?.n || c}</span><b>${kc(v)}</b></div><div class="bar"><i style="width:${v / maxC * 100}%;background:var(--vio)"></i></div></div>`).join('') || '<div class="mut sm">Zatím nic.</div>'}
+  </div>`;
+  $('#bBack').onclick = () => { S.view = 'mesic'; render(); };
+  if ($('#yPrev')) { $('#yPrev').onclick = () => { S.y = String(+S.y - 1); renderRok(); }; $('#yNext').onclick = () => { S.y = String(+S.y + 1); renderRok(); }; }
+  document.querySelectorAll('[data-gom]').forEach(b => b.onclick = () => { S.m = b.dataset.gom; S.view = 'mesic'; render(); scrollTo(0, 0); });
+}
 function render() {
+  if (S.view === 'rok') return renderRok();
   const m = S.m, x = month(m), set = S.set, N = set.names, sh = set.share / 100;
   const isCur = m === thisMonth();
   const col = x.left >= 0 ? 'var(--grn)' : 'var(--red)';
@@ -438,7 +488,7 @@ function render() {
   const plansHtml = S.plans.map(p => afford(p, rv)).join('');
 
   $('#app').innerHTML = `
-  <div class="top"><h1>Společné finance</h1><div style="display:flex;gap:8px"><button class="hbtn" id="bImp" aria-label="Nahrát pohyby">${ic('up')}</button><button class="hbtn" id="bSet" aria-label="Nastavení">${ic('gear')}</button></div></div>
+  <div class="top"><h1>Společné finance</h1><div style="display:flex;gap:8px"><button class="hbtn" id="bRok" aria-label="Roční přehled">${ic('cal')}</button><button class="hbtn" id="bImp" aria-label="Nahrát pohyby">${ic('up')}</button><button class="hbtn" id="bSet" aria-label="Nastavení">${ic('gear')}</button></div></div>
   <div class="hero">
     <div class="ring">${ringSvg(frac, rcol)}<div class="in"><div class="mut sm">utraceno</div><div class="big" style="font-size:44px;color:${over ? 'var(--red)' : 'var(--tx)'}">${sent > 0 ? Math.round(spent / sent * 100) : 0} %</div><div class="mut xs">z poslaných peněz</div></div></div>
     <div class="two" style="gap:12px;margin-top:28px;text-align:left">
@@ -502,6 +552,7 @@ function render() {
   $('#mPrev').onclick = () => { S.m = addM(S.m, -1); render(); };
   $('#mNext').onclick = () => { if (S.m < thisMonth()) { S.m = addM(S.m, 1); render(); } };
   $('#bImp').onclick = () => $('#fImp').click();
+  $('#bRok').onclick = () => { S.view = 'rok'; S.y = S.m.slice(0, 4); render(); scrollTo(0, 0); };
   $('#fImp').onchange = e => importFile(e.target.files);
   $('#bSet').onclick = settingsSheet;
   $('#pGo').onclick = addPlan;
