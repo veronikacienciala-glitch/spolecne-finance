@@ -586,16 +586,32 @@ function pickIdeas() {
 }
 // ---------- Wishlist ----------
 const FAMILY = ['Gabka', 'Markéta', 'Petr H.', 'Petr Š.', 'Evžen', 'Drahá', 'Maruška', 'Klema', 'Filip', 'Babka'];
+function slugTitle(url) {
+  // když obchod náhled zablokuje: název z adresy (…/damske-fitness-boty-…/ → „Damske fitness boty …“)
+  try {
+    const u = new URL(url), parts = u.pathname.split('/').filter(Boolean).filter(x => /[a-z]-[a-z]/i.test(x) && !/^\d+$/.test(x));
+    const best = parts.sort((a, b) => b.length - a.length)[0] || u.hostname.replace(/^www\./, '');
+    const t = decodeURIComponent(best).replace(/\.(html?|php|aspx?)$/i, '').replace(/[-_]+/g, ' ').trim();
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  } catch (e) { return ''; }
+}
+const favicon = url => { try { return 'https://www.google.com/s2/favicons?sz=128&domain=' + new URL(url).hostname; } catch (e) { return ''; } };
 async function linkPreview(url) {
-  // náhled odkazu přes microlink.io: název, obrázek a cena z metadat stránky (když ji obchod uvádí)
-  const q = 'https://api.microlink.io/?url=' + encodeURIComponent(url)
-    + '&data.price.selector=' + encodeURIComponent('meta[property="product:price:amount"],meta[property="og:price:amount"],meta[itemprop="price"],[itemprop="price"]')
-    + '&data.price.attr=content';
-  const r = await fetch(q).then(r => r.json());
-  if (r.status !== 'success') throw new Error('Náhled se nepodařilo načíst');
-  const d = r.data || {};
-  const price = parseFloat(String(d.price || '').replace(/\s/g, '').replace(',', '.')) || null;
-  return { title: d.title || '', image: d.image?.url || d.logo?.url || '', price };
+  // náhled odkazu přes microlink.io: název, obrázek a cena z metadat stránky (když ji obchod uvádí).
+  // Některé obchody (Decathlon, Zalando, Amazon…) roboty blokují; pak se název vezme z adresy a jako obrázek logo obchodu.
+  const blocked = t => !t || /access denied|just a moment|attention required|captcha|robot|forbidden|403|denied/i.test(t);
+  try {
+    const q = 'https://api.microlink.io/?url=' + encodeURIComponent(url)
+      + '&data.price.selector=' + encodeURIComponent('meta[property="product:price:amount"],meta[property="og:price:amount"],meta[itemprop="price"],[itemprop="price"]')
+      + '&data.price.attr=content';
+    const r = await fetch(q).then(r => r.json());
+    const d = r.data || {};
+    if (r.status === 'success' && !blocked(d.title)) {
+      const price = parseFloat(String(d.price || '').replace(/\s/g, '').replace(',', '.')) || null;
+      return { title: d.title, image: d.image?.url || d.logo?.url || favicon(url), price, ok: true };
+    }
+  } catch (e) { }
+  return { title: slugTitle(url), image: favicon(url), price: null, ok: false };
 }
 function wishCard(w) {
   return `<div class="row" style="padding:12px 0;align-items:center;opacity:${w.done ? .45 : 1}">
@@ -637,8 +653,8 @@ function renderWish() {
       const d = await linkPreview(url); img = d.image;
       if (d.title) $('#wTitle').value = d.title;
       if (d.price) $('#wPrice').value = Math.round(d.price);
-      $('#wPrev').innerHTML = img ? `<img src="${esc(img)}" alt="" style="width:100%;max-height:220px;object-fit:contain;border-radius:14px;background:var(--card2)">` : '';
-      if (!d.price) toast('Cenu jsem nenašla, napiš ji ručně');
+      $('#wPrev').innerHTML = img && d.ok ? `<img src="${esc(img)}" alt="" onerror="this.remove()" style="width:100%;max-height:220px;object-fit:contain;border-radius:14px;background:var(--card2)">` : '';
+      toast(!d.ok ? 'Obchod náhled nepustil. Název jsem vzala z odkazu, cenu napiš ručně' : !d.price ? 'Cenu jsem nenašla, napiš ji ručně' : 'Načteno');
     } catch (e) { toast('Náhled se nenačetl, vyplň to ručně'); }
     $('#wLoad').textContent = 'Načíst z odkazu';
   };
