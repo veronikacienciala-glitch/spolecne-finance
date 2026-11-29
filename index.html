@@ -383,13 +383,16 @@ function months() {
   return ms;
 }
 function reserve() {
-  // rezerva = počáteční rezerva + co zbylo v ukončených měsících
-  const cur = thisMonth();
-  const done = months().filter(m => m < cur);
-  const sum = done.reduce((s, m) => s + month(m).left, 0);
-  const last = done.slice(-3).map(m => month(m).left);
-  const avg = last.length ? last.reduce((a, b) => a + b, 0) / last.length : month(cur).free * 0.15;
-  return { reserve: (+S.set.buffer || 0) + sum, avg };
+  // zůstatek = rezerva na začátku dat + všechny pohyby; výhled = běžný měsíc (domluvené příspěvky − nájem a platby − typické útraty)
+  const ms = months(), cur = thisMonth();
+  const balance = (+S.set.buffer || 0) + S.tx.reduce((s, t) => s + +t.a, 0);
+  const last = ms.length ? ms[ms.length - 1] : cur;
+  const vars = ms.filter(m => m <= last).slice(-6).map(m => month(m).variable).sort((a, b) => a - b);
+  const typVar = vars.length ? vars[Math.floor(vars.length / 2)] : 0;
+  const inc = (+S.set.contrib.verca || 0) + (+S.set.contrib.domin || 0);
+  const fix = (+S.set.rent || 0) + S.set.regular.reduce((s, r) => s + (+r.amount || 0), 0);
+  const net = inc - fix - typVar;
+  return { balance, last, typVar, inc, fix, net, reserve: balance, avg: net };
 }
 function yearSplit(y) {
   const got = { verca: 0, domin: 0 }, rows = [];
@@ -548,7 +551,7 @@ function render() {
     <select id="pMonth" style="margin-top:10px">${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(i => { const mm = addM(thisMonth(), i); return `<option value="${mm}">${i === 0 ? 'Teď / tento měsíc' : 'V ' + MES2[+mm.slice(5) - 1] + (mm.slice(0, 4) !== thisMonth().slice(0, 4) ? ' ' + mm.slice(0, 4) : '')}</option>`; }).join('')}</select>
     <button class="btn" id="pGo">Spočítat</button>
     ${plansHtml}
-    <div class="mut xs" style="margin-top:12px">Rezerva na účtu podle dat: ${kc(rv.reserve)} · průměrně zbývá ${kc(rv.avg)} měsíčně</div>
+    <div class="mut xs" style="margin-top:12px">Na účtu teď zhruba ${kc(rv.balance)} · běžný měsíc ${rv.net >= 0 ? '+' : '−'}${kc(Math.abs(rv.net))}</div>
   </div>
 
   <div class="card">
@@ -569,21 +572,38 @@ function render() {
 }
 
 function afford(p, rv) {
-  const sh = S.set.share / 100, N = S.set.names, cur = thisMonth();
-  const ahead = Math.max(0, monthsBetween(cur, p.month || cur));
-  const nowLeft = Math.max(0, month(cur).left);
-  const avail = rv.reserve + nowLeft + Math.max(0, rv.avg) * ahead;
-  let head, col;
-  if (p.price <= avail) { head = `Ano, ${ahead ? 'do té doby na to budete mít' : 'máte na to'}`; col = 'var(--grn)'; }
-  else {
-    const gap = p.price - avail;
-    const more = rv.avg > 0 ? Math.ceil(gap / rv.avg) : null;
-    head = `Zatím chybí ${kc(gap)}`; col = 'var(--red)';
-    head += `<div class="sm mut" style="margin-top:6px">${more && more <= 24 ? `Stačí počkat ještě ${more} ${more === 1 ? 'měsíc' : more < 5 ? 'měsíce' : 'měsíců'}, nebo doplnit:` : 'Doplnit by bylo potřeba:'} ${N.verca} ${kc(gap * sh)}, ${N.domin} ${kc(gap * (1 - sh))}</div>`;
+  const sh = S.set.share / 100, N = S.set.names;
+  const start = addM(rv.last, 1);
+  const pm = (p.month || start) < start ? start : p.month;
+  const plans = S.plans.filter(q => { const qm = (q.month || start) < start ? start : q.month; return qm < pm || (qm === pm && S.plans.indexOf(q) <= S.plans.indexOf(p)); });
+  let bal = rv.balance, minAfter = Infinity, afterTrip = null, n = 0;
+  for (let m = start; m <= addM(pm, 2); m = addM(m, 1)) {
+    bal += rv.net; if (m <= pm) n++;
+    for (const q of plans) { const qm = (q.month || start) < start ? start : q.month; if (qm === m) bal -= +q.price; }
+    if (m === pm) afterTrip = bal;
+    if (m >= pm) minAfter = Math.min(minAfter, bal);
   }
-  return `<div class="res"><div class="row" style="padding:0"><b>${esc(p.name)}</b><span>${kc(p.price)}<button data-delplan="${p.id}" style="background:none;border:0;color:var(--mut);width:28px;height:28px;padding:5px;margin-left:4px;cursor:pointer;vertical-align:middle">${ic('x')}</button></span></div>
-    <div style="margin-top:8px;color:${col}">${head}</div>
-    <div class="mut xs" style="margin-top:8px">${p.month && p.month !== cur ? 'V ' + MES2[+p.month.slice(5) - 1] + ' · ' : ''}podíl ${N.verca} ${kc(p.price * sh)} · ${N.domin} ${kc(p.price * (1 - sh))}</div></div>`;
+  const need = minAfter < 0 ? Math.ceil(-minAfter / 100) * 100 : 0;
+  const mWord = k => k === 1 ? 'měsíc' : k < 5 ? 'měsíce' : 'měsíců';
+  let head, col;
+  if (!need) { head = `Vejdete se do toho, co posíláte. Po zaplacení zůstane na účtu zhruba ${kc(afterTrip)} a na nájem bude.`; col = 'var(--grn)'; }
+  else {
+    col = 'var(--red)';
+    head = `Bude potřeba doposlat ${kc(need)}<div class="sm" style="margin-top:6px;color:var(--tx);opacity:.85"><span style="white-space:nowrap">${N.verca} ${kc(need * sh)}</span> · <span style="white-space:nowrap">${N.domin} ${kc(need * (1 - sh))}</span></div>`;
+    if (n > 1) head += `<div class="sm mut" style="margin-top:6px">Nebo posílat ${n} ${mWord(n)} dopředu o ${kc(need / n)} víc (${N.verca} +${kc(need * sh / n)}, ${N.domin} +${kc(need * (1 - sh) / n)} měsíčně).</div>`;
+  }
+  const kam = pm === start ? 'teď' : 'v ' + MES2[+pm.slice(5) - 1];
+  return `<div class="res"><div class="row" style="padding:0"><b>${esc(p.name)} · ${kam}</b><span>${kc(p.price)}<button data-delplan="${p.id}" aria-label="Smazat" style="background:none;border:0;color:var(--mut);width:28px;height:28px;padding:5px;margin-left:4px;cursor:pointer;vertical-align:middle">${ic('x')}</button></span></div>
+    <div style="margin-top:10px;color:${col};font-weight:600">${head}</div>
+    <details style="margin-top:10px"><summary class="mut xs">Jak se to počítá ›</summary>
+      <div class="row xs"><span class="mut">Teď na účtu</span><span>${kc(rv.balance)}</span></div>
+      <div class="row xs"><span class="mut">Měsíčně posíláte</span><span>+${kc(rv.inc)}</span></div>
+      <div class="row xs"><span class="mut">Nájem a pravidelné platby</span><span>−${kc(rv.fix)}</span></div>
+      <div class="row xs"><span class="mut">Běžné útraty (typický měsíc)</span><span>−${kc(rv.typVar)}</span></div>
+      <div class="row xs"><b>Za měsíc ${rv.net >= 0 ? 'zbyde' : 'chybí'}</b><b style="color:${rv.net >= 0 ? 'var(--grn)' : 'var(--red)'}">${kc(Math.abs(rv.net))}</b></div>
+      ${plans.length > 1 ? `<div class="mut xs" style="margin-top:6px">Počítám i s plány, které jsou dřív: ${plans.filter(q => q !== p).map(q => esc(q.name)).join(', ')}.</div>` : ''}
+    </details>
+    <div class="mut xs" style="margin-top:8px">Podíl na ceně: ${N.verca} ${kc(p.price * sh)} · ${N.domin} ${kc(p.price * (1 - sh))}</div></div>`;
 }
 const monthsBetween = (a, b) => (+b.slice(0, 4) - +a.slice(0, 4)) * 12 + (+b.slice(5) - +a.slice(5));
 
