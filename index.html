@@ -430,6 +430,8 @@ function render() {
   else if (diffV > 0) fair = `Letos poslala <b>${N.verca}</b> o <b>${kc(diffV)}</b> víc, než je její ${set.share}% podíl.`;
   else fair = `Letos poslal <b>${N.domin}</b> o <b>${kc(-diffV)}</b> víc, než je jeho ${100 - set.share}% podíl.`;
 
+  const sent = x.got.verca + x.got.domin + x.other;
+  const spent = x.fixedPaid + x.variable;
   const rv = reserve();
   const plansHtml = S.plans.map(p => afford(p, rv)).join('');
 
@@ -440,6 +442,31 @@ function render() {
   </div>
   <div style="text-align:center;margin:0 0 22px"><div class="mnav"><button id="mPrev" aria-label="Předchozí měsíc">‹</button><b>${mName(m)}</b><button id="mNext" aria-label="Další měsíc" ${isCur ? 'style="visibility:hidden"' : ''}>›</button></div><div class="mut xs" style="margin-top:12px">po nájmu a pravidelných platbách</div>
     ${status}
+  </div>
+
+  <div class="card">
+    <h2>Jak si stojíme v ${MES2[+m.slice(5) - 1]}</h2>
+    <div class="two" style="gap:12px">
+      <div style="background:var(--card2);border-radius:16px;padding:16px"><div class="mut sm">Poslali jsme</div><div class="big" style="font-size:26px;margin-top:8px;white-space:nowrap;color:var(--grn)"><small>Kč</small>${num(sent)}</div></div>
+      <div style="background:var(--card2);border-radius:16px;padding:16px"><div class="mut sm">Utratili jsme</div><div class="big" style="font-size:26px;margin-top:8px;white-space:nowrap"><small>Kč</small>${num(spent)}</div></div>
+    </div>
+    <div class="bar" style="height:12px;margin-top:16px">${sent > 0 ? `<i style="width:${Math.min(100, spent / sent * 100)}%;background:${spent > sent ? 'var(--red)' : 'var(--vio)'}"></i>` : ''}</div>
+    <div class="row sm" style="margin-top:10px"><span class="mut">Nájem a pravidelné platby</span><span>${kc(x.fixedPaid || x.fixedPlan)}</span></div>
+    <div class="row sm"><span class="mut">Ostatní útraty</span><span>${kc(x.variable)}</span></div>
+    <div class="row sm"><span class="mut">Rozpočet na útraty mimo nájem</span><span>${kc(x.free)}</span></div>
+    <div class="sm" style="margin-top:10px;color:${x.left >= 0 ? 'var(--grn)' : 'var(--red)'}">${x.left >= 0 ? `Z rozpočtu zbývá ${kc(x.left)}.` : `Rozpočet jsme přetáhli o ${kc(-x.left)}.`}</div>
+  </div>
+
+  <div class="card">
+    <h2>Na co jde společný účet</h2>
+    <details class="cat"><summary><div class="row" style="padding:0"><span class="lbl">${icoB('home')}Nájem a pravidelné platby</span><b>${kc(x.fixed)}</b></div><div class="bar"><i style="width:100%;background:var(--vio);opacity:.55"></i></div></summary>
+      ${fixedRows.map(r => `<div class="sub row" style="padding:4px 0 4px 48px"><span class="mut">${esc(r[1])}</span><span>${kc(r[2])}</span></div>`).join('')}
+    </details>
+    ${cats.map(([c, v, l]) => {
+      const mer = {}; for (const t of l) { const k = merchant(t); mer[k] = (mer[k] || 0) - +t.a; }
+      return `<details class="cat"><summary><div class="row" style="padding:0"><span class="lbl">${icoB(CAT[c]?.e)}${CAT[c]?.n || c}</span><b>${kc(v)}</b></div><div class="bar"><i style="width:${v / maxC * 100}%;background:var(--vio)"></i></div></summary>
+      ${Object.entries(mer).sort((a, b) => b[1] - a[1]).map(([k, s]) => `<div class="sub row" style="padding:4px 0 4px 48px"><span class="mut">${esc(k)}</span><span>${kc(s)}</span></div>`).join('')}</details>`;
+    }).join('') || `<div class="mut sm" style="margin-top:8px">${S.tx.length ? 'V tomhle měsíci zatím žádné další útraty.' : 'Nahraj výpisy v PDF nebo export z George (šipka nahoře). Můžeš jich vybrat víc najednou.'}</div>`}
   </div>
 
   <div class="card">
@@ -454,18 +481,6 @@ function render() {
       ${y.rows.map(([mm, g]) => `<div class="row sm"><span>${MES[+mm.slice(5) - 1]}</span><span><span style="color:var(--v)">${kc(g.verca)}</span> · <span style="color:var(--d)">${kc(g.domin)}</span></span></div>`).join('') || '<div class="mut sm">Zatím nic.</div>'}
       <div class="row sm"><b>Celkem ${m.slice(0, 4)}</b><b><span style="color:var(--v)">${kc(y.got.verca)}</span> · <span style="color:var(--d)">${kc(y.got.domin)}</span></b></div>
     </details>
-  </div>
-
-  <div class="card">
-    <h2>Na co jde společný účet</h2>
-    <details class="cat"><summary><div class="row" style="padding:0"><span class="lbl">${icoB('home')}Nájem a pravidelné platby</span><b>${kc(x.fixed)}</b></div><div class="bar"><i style="width:100%;background:var(--vio);opacity:.55"></i></div></summary>
-      ${fixedRows.map(r => `<div class="sub row" style="padding:4px 0 4px 48px"><span class="mut">${esc(r[1])}</span><span>${kc(r[2])}</span></div>`).join('')}
-    </details>
-    ${cats.map(([c, v, l]) => {
-      const mer = {}; for (const t of l) { const k = merchant(t); mer[k] = (mer[k] || 0) - +t.a; }
-      return `<details class="cat"><summary><div class="row" style="padding:0"><span class="lbl">${icoB(CAT[c]?.e)}${CAT[c]?.n || c}</span><b>${kc(v)}</b></div><div class="bar"><i style="width:${v / maxC * 100}%;background:var(--vio)"></i></div></summary>
-      ${Object.entries(mer).sort((a, b) => b[1] - a[1]).map(([k, s]) => `<div class="sub row" style="padding:4px 0 4px 48px"><span class="mut">${esc(k)}</span><span>${kc(s)}</span></div>`).join('')}</details>`;
-    }).join('') || `<div class="mut sm" style="margin-top:8px">${S.tx.length ? 'V tomhle měsíci zatím žádné další útraty.' : 'Nahraj výpisy v PDF nebo export z George (šipka nahoře). Můžeš jich vybrat víc najednou.'}</div>`}
   </div>
 
   <div class="card">
@@ -621,6 +636,7 @@ async function boot() {
     S.member = d.members.find(m => m.email.toLowerCase() === S.user.email.toLowerCase());
     if (!S.member) return joinView();
     S.tx = d.tx; S.plans = d.plans;
+    if (!S.tx.some(t => String(t.d).startsWith(S.m))) { const ms = months(); if (ms.length) S.m = ms[ms.length - 1] > thisMonth() ? thisMonth() : ms[ms.length - 1]; }
     S.set = { ...DEF, contrib: { ...DEF.contrib } };
     for (const r of d.settings) S.set[r.k] = r.v;
     S.set.names = { ...NAMES };
