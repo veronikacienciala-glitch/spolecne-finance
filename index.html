@@ -438,6 +438,53 @@ function insight() {
   const travelYear = -S.tx.filter(t => String(t.d).startsWith(yr) && t.cat === 'cestovani' && t.a < 0).reduce((s, t) => s + +t.a, 0);
   return { ms, avg, travelYear };
 }
+// Fond na dovolené: doporučená měsíční částka podle letošních výletů; příspěvky se poznají podle slova „dovolen“ ve zprávě.
+function fund() {
+  const yr = thisMonth().slice(0, 4);
+  const ms = months().filter(m => m.startsWith(yr) && m < thisMonth());
+  const travel = -S.tx.filter(t => mOf(t).startsWith(yr) && t.cat === 'cestovani' && t.a < 0).reduce((s, t) => s + +t.a, 0);
+  const monthly = ms.length ? Math.ceil(travel / ms.length / 500) * 500 : 0;
+  const ins = S.tx.filter(t => t.cat === 'prispevek' && t.a > 0 && /dovolen/.test(norm(t.descr)));
+  const start = ins.length ? ins.map(t => String(t.d)).sort()[0] : null;
+  const spent = start ? -S.tx.filter(t => t.cat === 'cestovani' && t.a < 0 && String(t.d) >= start).reduce((s, t) => s + +t.a, 0) : 0;
+  const saved = ins.reduce((s, t) => s + +t.a, 0) - spent;
+  return { travel, months: ms.length, monthly, saved, started: !!start };
+}
+function fundCard() {
+  const f = fund(); if (!f.monthly) return '';
+  const N = S.set.names, sh = S.set.share / 100;
+  const next = S.plans.slice().sort((a, b) => String(a.month || '').localeCompare(String(b.month || '')))[0];
+  const goal = next ? +next.price : f.monthly * 12;
+  const pct = Math.max(0, Math.min(100, f.saved / goal * 100));
+  return `<div class="card">
+    <h2>Fond na dovolené</h2>
+    <div class="row" style="padding:0"><span class="lbl">${icoB('plane')}<span><b>${kc(f.monthly)}</b> měsíčně</span></span></div>
+    <div class="row sm" style="margin-top:6px"><span><span class="dot" style="background:var(--v)"></span>${N.verca}</span><b>${kc(f.monthly * sh)}</b></div>
+    <div class="row sm"><span><span class="dot" style="background:var(--d)"></span>${N.domin}</span><b>${kc(f.monthly * (1 - sh))}</b></div>
+    <div class="sm mut" style="margin-top:10px;line-height:1.5">Podle letošních výletů (${kc(f.travel)} za ${f.months} ${f.months < 5 ? 'měsíce' : 'měsíců'}). Trvalý příkaz se zprávou <b style="color:var(--tx)">Dovolené</b>.</div>
+    ${f.started ? `<div class="row sm" style="margin-top:14px;padding:0"><span>Ve fondu</span><b style="color:var(--grn)">${kc(Math.max(0, f.saved))}</b></div>
+    <div class="bar" style="height:12px;margin-top:8px"><i style="width:${pct}%;background:var(--grn)"></i></div>
+    <div class="row xs" style="padding:6px 0 0"><span class="mut">${next ? esc(next.name) : 'roční cíl'}</span><span class="mut">${kc(goal)}</span></div>` : ''}
+  </div>`;
+}
+const TIPS = [
+  'Jednou měsíčně si na 15 minut sedněte nad appku. Co odešlo, co se blíží, co plánujete. Krátce, u kafe, ne jako výslech.',
+  'Domluvte si částku, nad kterou se před nákupem ze společného účtu ozvete tomu druhému. Třeba 3 000 Kč.',
+  'Výlety plánujte dopředu do počítadla. Hádka „pojedeme / nepojedeme“ se změní na „kdy na to budeme mít“.',
+  'Domácí práce jsou taky vklad do domácnosti. Sepište si, kdo co dělá, a rozdělte to podle času, ne podle zvyku.',
+  'Velké nákupy do bytu nechte den uležet. Když to druhý den pořád chcete oba, kupte to.',
+  'Mějte na společném účtu rezervu aspoň na 3 měsíce. Když se něco pokazí, nemusíte nic řešit ve stresu.',
+  'Jednou za půl roku se podívejte, jestli vám pořád sedí poměr, kolik kdo posílá. Příjmy se mění.',
+  'Oslavte, když se něco povede. Splněný fond na dovolenou je dobrý důvod jít spolu na večeři.',
+  'Každý má svoje peníze, o kterých se nezpovídá. To je zdravé a vyplatí se to tak nechat.',
+  'Když se jeden stará o peníze víc, druhý by měl aspoň vědět, kde co je a jak se k tomu dostat.',
+  'Nákupy jídla na celý týden podle seznamu bývají levnější než denní dokupování.',
+  'Předplatné a pravidelné platby projděte jednou ročně spolu. Často tam visí něco, co už nikdo nepoužívá.'
+];
+function tipCard() {
+  const d = new Date(), i = (d.getFullYear() * 12 + d.getMonth()) % TIPS.length;
+  return `<div class="card"><div class="lbl" style="align-items:flex-start">${icoB('heart', 'var(--v)')}<div><b>Tip pro páry</b><div class="sm" style="margin-top:6px;line-height:1.5">${TIPS[i]}</div></div></div></div>`;
+}
 function insightCard() {
   const ins = insight(); if (!ins) return '';
   const set = S.set, N = set.names, sh = set.share / 100, rv = reserve();
@@ -627,12 +674,15 @@ function render() {
     ${plansHtml}
   </div>
 
+  ${fundCard()}
+
   <div class="card">
     <details><summary><h2 style="margin:0">Všechny pohyby v ${MES2[+m.slice(5) - 1]} <span class="chip">${x.tx.length}</span></h2></summary>
     <div style="margin-top:10px">${x.tx.slice().sort((a, b) => String(b.d).localeCompare(String(a.d))).map(t => `<div class="tx" data-id="${t.id}"><div class="lbl" style="min-width:0">${icoB(CAT[t.cat]?.e)}<div class="n">${esc(merchant(t))}${t.who ? ` <span class="chip">${N[t.who]}</span>` : ''}<div class="mut xs">${+String(t.d).slice(8)}. ${+String(t.d).slice(5, 7)}. · ${CAT[t.cat]?.n || ''}</div></div></div><b class="${t.a > 0 ? 'pos' : 'neg'}">${t.a > 0 ? '+' : ''}${kc(t.a)}</b></div>`).join('') || '<div class="mut sm">Nic.</div>'}</div></details>
   </div>
 
   <button class="card" id="bIns" style="display:flex;align-items:center;gap:12px;width:100%;border:0;color:var(--tx);text-align:left;cursor:pointer;font:inherit">${icoB('pulse')}<div style="flex:1"><b>Jak hospodaříme</b><div class="mut sm">Srovnání s ostatními domácnostmi a doporučení</div></div><span class="mut" style="font-size:20px">›</span></button>
+  ${tipCard()}
   <input type="file" id="fImp" multiple accept=".pdf,.csv,.xlsx,.xls,application/pdf,text/csv" style="display:none">`;
 
   $('#mPrev').onclick = () => { S.m = addM(S.m, -1); render(); };
