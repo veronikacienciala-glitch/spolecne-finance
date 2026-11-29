@@ -518,7 +518,7 @@ function insightCard() {
   if (food && out > food * .5) tips.push(['fork', `Za jídlo venku dáváte ${Math.round(out / food * 100)} % toho, co za nákupy jídla. Průměrná domácnost má poměr zhruba třetinový. Nejjednodušší úspora bývá vařit doma o jeden dva večery týdně víc.`]);
   const good = cmp.filter(r => r.c !== 'cestovani' && r.v && r.v < r.b * .8).map(r => r.n.toLowerCase());
   if (good.length) tips.push(['check', `Pod průměrem jste u položek: ${good.join(', ')}. To je super.`]);
-  if (ins.travelYear > 0) { const m = Math.ceil(ins.travelYear / 12 / 100) * 100; tips.push(['plane', `Na výlety šlo letos ${kc(ins.travelYear)}. Zkuste na ně posílat zvlášť pevnou částku, třeba ${kc(m)} měsíčně (${N.verca} ${kc(m * sh)}, ${N.domin} ${kc(m * (1 - sh))}). Dovolená pak nebude rozpočet rozhazovat a v počítadle „Můžeme si to dovolit?“ uvidíte, kdy na ni našetříte.`]); }
+  { const f = fund(); if (f.monthly) tips.push(['plane', `Na výlety šlo letos ${kc(f.travel)}, průměrně ${kc(f.travel / f.months)} měsíčně. Posílejte do fondu na dovolené ${kc(f.monthly)} měsíčně, ${N.verca} ${kc(f.monthly * sh)} a ${N.domin} ${kc(f.monthly * (1 - sh))}, trvalým příkazem se zprávou Dovolené.`]); }
   const keep = rent * 3;
   tips.push(['cash', rv.balance >= keep ? `Na účtu máte rezervu ${kc(rv.balance)}, to jsou víc než 3 nájmy. Výborné. Co je nad touhle rezervou (${kc(keep)}), můžete použít na výlety nebo odložit stranou.` : `Doporučuje se mít na společném účtu rezervu aspoň na 3 nájmy, u vás ${kc(keep)}. Teď máte ${kc(rv.balance)}, takže chybí ${kc(keep - rv.balance)}. Klidně po malých částkách navíc každý měsíc.`]);
   const mn = ins.ms.map(m => MES[+m.slice(5) - 1]);
