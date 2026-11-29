@@ -123,12 +123,12 @@ const KW = [
   ['pravidelne', /apple\.com\/bill|hbomax|netflix|spotify|disney|\bcez\b|e\.on|\beon\b|innogy|o2 czech|t-mobile|vodafone|pojist|sipo/]
 ];
 const ONLINE = /apple|temu|shein|klarna|etsy|allegro|aliexpr|getyourguide|ryanair|booking|revolut|globdat/;
-const CATV = 2;
+const CATV = 3;
 const NAMES = { verca: 'Paní Komárková', domin: 'Pan Komárek' };
 const DEF = {
   share: 40,                       // Verčin podíl v %
   contrib: { verca: 26000, domin: 33000 },
-  rent: 41900,
+  rent: 42700,
   regular: [],                     // [{name, amount}]
   buffer: 0,                       // rezerva na účtu na začátku dat
   names: { verca: 'Paní Komárková', domin: 'Pan Komárek' }
@@ -341,7 +341,7 @@ function categorize(t) {
     const w = guessWho(t); if (w) return { cat: 'prispevek', who: w };
     return { cat: t.cp ? 'prijem' : 'vratka', who: null };   // převod od někoho jiného = dar / příjem, kartou = vratka
   }
-  if (/najem/.test(s) || Math.abs(Math.abs(t.a) - S.set.rent) < 1) return { cat: 'najem', who: null };
+  if (/najem|bednar/.test(s) || Math.abs(Math.abs(t.a) - S.set.rent) < 1) return { cat: 'najem', who: null };
   const w = guessWho(t); if (w) return { cat: 'prispevek', who: w };   // převod zpátky na vlastní účet
   for (const r of S.set.regular) if (r.name && (s.includes(norm(r.name)) || Math.abs(Math.abs(t.a) - r.amount) < 1 && r.amount > 0)) return { cat: 'pravidelne', who: null };
   for (const [c, rx] of KW) if (rx.test(s)) return { cat: c, who: null };
@@ -454,7 +454,6 @@ function render() {
       ${y.rows.map(([mm, g]) => `<div class="row sm"><span>${MES[+mm.slice(5) - 1]}</span><span><span style="color:var(--v)">${kc(g.verca)}</span> · <span style="color:var(--d)">${kc(g.domin)}</span></span></div>`).join('') || '<div class="mut sm">Zatím nic.</div>'}
       <div class="row sm"><b>Celkem ${m.slice(0, 4)}</b><b><span style="color:var(--v)">${kc(y.got.verca)}</span> · <span style="color:var(--d)">${kc(y.got.domin)}</span></b></div>
     </details>
-    <button class="btn ghost" id="bManual" style="font-size:14px;padding:12px">+ Zaplatil/a jsem něco společného ze svého</button>
   </div>
 
   <div class="card">
@@ -490,7 +489,6 @@ function render() {
   $('#bImp').onclick = () => $('#fImp').click();
   $('#fImp').onchange = e => importFile(e.target.files);
   $('#bSet').onclick = settingsSheet;
-  $('#bManual').onclick = manualSheet;
   $('#pGo').onclick = addPlan;
   document.querySelectorAll('.tx').forEach(el => el.onclick = () => txSheet(el.dataset.id));
   document.querySelectorAll('[data-delplan]').forEach(el => el.onclick = async () => { await db.delPlan(el.dataset.delplan); S.plans = S.plans.filter(p => p.id !== el.dataset.delplan); render(); });
@@ -556,25 +554,10 @@ function txSheet(id) {
   const N = S.set.names;
   openSheet(`<h2>${esc(merchant(t))}</h2><div class="mut sm">${esc(t.descr)}<br>${t.d} · <b>${kc(t.a)}</b></div>
   <label>Kategorie</label><select id="eCat">${CATS.map(c => `<option value="${c.id}" ${c.id === t.cat ? 'selected' : ''}>${c.n}</option>`).join('')}</select>
-  <label>${t.a > 0 ? 'Kdo poslal' : 'Kdo zaplatil ze svého (jen u ručně přidaných)'}</label><select id="eWho"><option value="">—</option><option value="verca" ${t.who === 'verca' ? 'selected' : ''}>${N.verca}</option><option value="domin" ${t.who === 'domin' ? 'selected' : ''}>${N.domin}</option></select>
+  <label>${t.a > 0 ? 'Kdo poslal' : 'Komu se vrátilo (jen u převodu na vlastní účet)'}</label><select id="eWho"><option value="">—</option><option value="verca" ${t.who === 'verca' ? 'selected' : ''}>${N.verca}</option><option value="domin" ${t.who === 'domin' ? 'selected' : ''}>${N.domin}</option></select>
   <button class="btn" id="eSave">Uložit</button>${t.manual ? '<button class="btn ghost" id="eDel">Smazat</button>' : ''}`);
   $('#eSave').onclick = async () => { const patch = { cat: $('#eCat').value, who: $('#eWho').value || null }; try { await db.updTx(id, patch); Object.assign(t, patch); closeSheet(); render(); } catch (e) { toast(e.message); } };
   if (t.manual) $('#eDel').onclick = async () => { try { await db.delTx(id); S.tx = S.tx.filter(x => x.id !== id); closeSheet(); render(); } catch (e) { toast(e.message); } };
-}
-
-function manualSheet() {
-  const N = S.set.names, me = S.member?.person || 'verca';
-  openSheet(`<h2>Zaplaceno ze svého</h2><div class="mut sm">Třeba ubytování nebo letenky, které někdo zaplatil ze svého účtu. Započítá se mu to jako příspěvek a zároveň jako společná útrata.</div>
-  <label>Kdo platil</label><select id="mWho"><option value="verca" ${me === 'verca' ? 'selected' : ''}>${N.verca}</option><option value="domin" ${me === 'domin' ? 'selected' : ''}>${N.domin}</option></select>
-  <label>Za co</label><input id="mNote" placeholder="Booking – Pec pod Sněžkou">
-  <div class="two"><div><label>Částka</label><input id="mAmt" inputmode="numeric" placeholder="Kč"></div><div><label>Datum</label><input id="mDate" type="date" value="${new Date().toISOString().slice(0, 10)}"></div></div>
-  <label>Kategorie</label><select id="mCat">${CATS.filter(c => !['prispevek', 'vratka', 'prijem'].includes(c.id)).map(c => `<option value="${c.id}" ${c.id === 'cestovani' ? 'selected' : ''}>${c.n}</option>`).join('')}</select>
-  <button class="btn" id="mSave">Přidat</button>`);
-  $('#mSave').onclick = async () => {
-    const a = parseFloat(($('#mAmt').value || '').replace(/\s/g, '').replace(',', '.')); if (!(a > 0)) return toast('Napiš částku');
-    const t = { id: 'm' + Date.now().toString(36), d: $('#mDate').value, a: -a, descr: $('#mNote').value.trim() || 'Zaplaceno ze svého', cp: '', vs: '', type: 'Ručně', cat: $('#mCat').value, who: $('#mWho').value, manual: true };
-    try { await db.upsertTx([t]); if (!demo) S.tx.push(t); S.m = t.d.slice(0, 7); closeSheet(); render(); } catch (e) { toast(e.message); }
-  };
 }
 
 function settingsSheet() {
