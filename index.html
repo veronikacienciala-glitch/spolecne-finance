@@ -116,6 +116,7 @@ const KW = [
   ['auto', /shell|omv|mol\b|orlen|benzina|eurooil|parking|parkov|dalnicni|myto|bolt|uber|liftago|dpmb|idos/],
   ['pravidelne', /cez|e\.on|eon|innogy|pre\b|plyn|elektrin|o2\b|t-mobile|vodafone|internet|netflix|spotify|disney|hbo|pojist|sipo|voda|teplo|fond oprav|svj/]
 ];
+const NAMES = { verca: 'Paní Komárková', domin: 'Pan Komárek' };
 const DEF = {
   share: 40,                       // Verčin podíl v %
   contrib: { verca: 26000, domin: 39000 },
@@ -123,7 +124,7 @@ const DEF = {
   regular: [],                     // [{name, amount}]
   buffer: 0,                       // rezerva na účtu na začátku dat
   myAcc: { verca: ['5708157073'], domin: [] },
-  names: { verca: 'Verča', domin: 'Domín' }
+  names: { verca: 'Paní Komárková', domin: 'Pan Komárek' }
 };
 
 // ---------- databáze (Supabase, nebo demo v paměti) ----------
@@ -147,11 +148,101 @@ const db = {
   },
   async upsertTx(rows) { if (demo) { for (const r of rows) { const i = S.tx.findIndex(x => x.id === r.id); if (i < 0) S.tx.push(r); } return; } for (let i = 0; i < rows.length; i += 500) { const { error } = await sb.from('tx').upsert(rows.slice(i, i + 500), { onConflict: 'id', ignoreDuplicates: true }); if (error) throw error; } },
   async updTx(id, patch) { if (demo) return; const { error } = await sb.from('tx').update(patch).eq('id', id); if (error) throw error; },
+  async delTxIds(ids) { if (demo) return; for (let i = 0; i < ids.length; i += 200) { const { error } = await sb.from('tx').delete().in('id', ids.slice(i, i + 200)); if (error) throw error; } },
   async delTx(id) { if (demo) return; const { error } = await sb.from('tx').delete().eq('id', id); if (error) throw error; },
   async setSetting(k, v) { if (demo) return; const { error } = await sb.from('settings').upsert({ k, v }); if (error) throw error; },
   async addPlan(p) { if (demo) return { ...p, id: Math.random().toString(36).slice(2) }; const { data, error } = await sb.from('plans').insert(p).select().single(); if (error) throw error; return data; },
   async delPlan(id) { if (demo) return; const { error } = await sb.from('plans').delete().eq('id', id); if (error) throw error; }
 };
+
+// ---------- ČS PDF výpis ----------
+const num0 = s => parseFloat(String(s).replace(/\s/g, '').replace('+', ''));
+const isoCz = d => { const [dd, mm, yy] = d.split('.'); return `${yy}-${mm}-${dd}`; };
+  function linesFromPdfPages(pages) {
+    const out = [];
+    for (const items of pages) {
+      const rows = [];
+      for (const it of items) {
+        if (!it.str || !it.str.trim()) continue;
+        let r = rows.find(r => Math.abs(r.y - it.y) < 2);
+        if (!r) { r = { y: it.y, items: [] }; rows.push(r); }
+        r.items.push(it);
+      }
+      rows.sort((a, b) => b.y - a.y);
+      for (const r of rows) {
+        r.items.sort((a, b) => a.x - b.x);
+        let s = '', end = null;
+        for (const it of r.items) {
+          if (end !== null) { const gap = it.x - end; s += gap > 3 ? '    ' : (gap > 0.6 ? ' ' : ''); }
+          s += it.str; end = it.x + (it.w || 0);
+        }
+        out.push('  ' + s);
+      }
+    }
+    return out.join('\n');
+  }
+
+  const RX_START = /^\s*(\d\d\.\d\d\.\d{4})\s+(\S.*?)\s{2,}.*?([+-][\d ]*\d\.\d\d)\s*$/;
+  const RX_START2 = /^\s*(\d\d\.\d\d\.\d{4})\s+(\S.*?)\s+([+-][\d ]*\d\.\d\d)\s*$/;
+  const RX_NOISE = /Pokračování na další|Česká spořitelna, a\.s\.|zapsaná v obchodním|^\s*SBV|Výpis z účtu|Číslo účtu\/kód banky|Zaúčtováno|Provedeno|^\s*Popis\s|^\s*Popis\s*$|M\|EL\||SBVPLEV|Standard účet|Podnikatelský účet|Období:|strana\s+\d/;
+  const RX_ACC = /\b(\d{0,6}-?\d{2,10}\/\d{4})\b/;
+
+  function parseCS(text) {
+    const meta = {};
+    let m = text.match(/Číslo účtu\/kód banky:\s*(\S+)/); meta.account = m ? m[1] : null;
+    m = text.match(/Období:\s*(\S+)\s*-\s*(\S+)/); meta.period = m ? [isoCz(m[1]), isoCz(m[2])] : null;
+    for (const [k, lab] of [['open', 'Počáteční zůstatek:'], ['inn', 'Celkem přišlo:'], ['out', 'Celkem odešlo:'], ['close', 'Konečný zůstatek:']]) {
+      const r = new RegExp(lab.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*([+-]?[\\d ]*\\d\\.\\d\\d)');
+      m = text.match(r); meta[k] = m ? num0(m[1]) : null;
+    }
+    const fx = {};
+    for (const f of text.matchAll(/kurz\s+([A-Z]{3})\s+([\d.]+)/g)) (fx[f[1]] = fx[f[1]] || []).push(parseFloat(f[2]));
+    meta.fx = Object.fromEntries(Object.entries(fx).map(([k, v]) => [k, +(v.reduce((a, b) => a + b, 0) / v.length).toFixed(3)]));
+
+    const txs = []; let cur = null, inList = false;
+    for (const ln of text.split('\n')) {
+      if (ln.includes('PŘEHLED POHYBŮ')) { inList = true; continue; }
+      if (!inList) continue;
+      const sm = ln.match(RX_START) || ln.match(RX_START2);
+      if (sm) { cur = { date: sm[1], type: sm[2].trim(), amount: num0(sm[3]), raw: [ln] }; txs.push(cur); continue; }
+      if (/Konečný zůstatek/.test(ln)) { cur = null; inList = false; continue; }
+      if (!cur || RX_NOISE.test(ln) || !ln.trim()) continue;
+      const fm = ln.match(/^\s*(Cena za .*?)\s{2,}(?:(.*?)\s{2,})?([+-][\d ]*\d\.\d\d)\s*$/);
+      if (fm) { txs.push({ date: cur.date, type: 'Poplatek', amount: num0(fm[3]), raw: [ln], fee: (fm[1] + ' ' + (fm[2] || '')).trim() }); continue; }
+      cur.raw.push(ln);
+    }
+    const acc = meta.account ? 'cs-' + meta.account.split('/')[0] : 'cs-?';
+    const seen = {};
+    const tx = txs.map(t => {
+      const first = t.raw[0];
+      const parts = first.trim().split(/\s{2,}/).filter(Boolean);
+      const cpm = first.match(RX_ACC); const cp = cpm ? cpm[1] : '';
+      let vs = '';
+      for (const p of parts.slice(1, -1)) if (/^\d{1,10}$/.test(p) && p !== cp) vs = p;
+      let merchant = '', place = '', fxs = '';
+      const flat = [];
+      for (const l of t.raw.slice(1)) {
+        const seg = l.trim().split(/\s{2,}/).filter(Boolean);
+        if (l.includes('d.tran.')) { merchant = seg.length > 1 ? seg[seg.length - 1] : ''; place = seg.slice(1, -1).join(' '); }
+        const fm = l.match(/\b([A-Z]{3})\s+([\d.]+)\s+d\.(?:přep|zúč)/);
+        if (fm && fm[1] !== 'CZK') fxs = fm[1] + ' ' + fm[2];
+        flat.push(...seg);
+      }
+      let name = '';
+      if (!merchant) name = flat.filter(x => !/^[\d.,/ +-]+$/.test(x) && !/^\d\d\.\d\d\.\d{4}/.test(x) && x !== 'okamžitá').slice(0, 3).join(' | ');
+      const d = isoCz(t.date);
+      const desc = t.fee || merchant || name;
+      const base = [acc, d, t.amount, desc, vs].join('|');
+      seen[base] = (seen[base] || 0) + 1;
+      return { id: hash(base + '#' + seen[base]), acc, d, a: t.amount, cur: 'CZK', czk: t.amount, type: t.type, desc, place, cp, vs, fx: fxs };
+    });
+    const inn = +tx.filter(t => t.a > 0).reduce((s, t) => s + t.a, 0).toFixed(2);
+    const out = +tx.filter(t => t.a < 0).reduce((s, t) => s + t.a, 0).toFixed(2);
+    meta.check = { inn, out, ok: meta.inn !== null && Math.abs(inn - meta.inn) < 0.01 && Math.abs(out - meta.out) < 0.01 };
+    meta.acc = acc;
+    return { meta, tx };
+  }
+
 
 // ---------- George export (CSV / XLSX) ----------
 function csvRows(text, sep) {
@@ -186,7 +277,7 @@ function parseBankRows(h, rows) {
     const type = (iType >= 0 && r[iType] ? String(r[iType]).trim() : '') || (cp ? (a > 0 ? 'Příchozí úhrada' : 'Odchozí úhrada') : 'Platba kartou');
     const descr = [name, msg].filter(Boolean).join(' | ') || type;
     const base = ['sp', d, a, descr].join('|'); seen[base] = (seen[base] || 0) + 1;
-    tx.push({ id: hash(base + '#' + seen[base]), d, a: +a.toFixed(2), descr, cp, vs: iVs >= 0 ? String(r[iVs] || '').trim() : '', type });
+    tx.push({ id: 'c' + hash(base + '#' + seen[base]), d, a: +a.toFixed(2), descr, cp, vs: iVs >= 0 ? String(r[iVs] || '').trim() : '', type });
   }
   return tx;
 }
@@ -198,7 +289,24 @@ function parseBankCsv(text) {
   if (hi < 0) throw new Error('Tohle nevypadá jako export pohybů z George.');
   return parseBankRows(rows[hi], rows.slice(hi + 1));
 }
+const JOINT = '5956676083';
+function loadScript(src) { return new Promise((ok, no) => { if ([...document.scripts].some(s => s.src === src)) return ok(); const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('Nepodařilo se načíst čtečku PDF')); document.head.appendChild(s); }); }
+async function parsePdf(file) {
+  await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const doc = await pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise;
+  const pages = [];
+  for (let i = 1; i <= doc.numPages; i++) { const pg = await doc.getPage(i); const tc = await pg.getTextContent(); pages.push(tc.items.map(it => ({ str: it.str, x: it.transform[4], y: it.transform[5], w: it.width }))); }
+  const { meta, tx } = parseCS(linesFromPdfPages(pages));
+  if (!tx.length) throw new Error(file.name + ': nenašla jsem v něm žádné pohyby');
+  if (meta.account && !meta.account.includes(JOINT)) throw new Error(file.name + ' je výpis z jiného účtu (' + meta.account + ')');
+  return { pdf: true, period: meta.period, rows: tx.map(t => ({ id: 'p' + t.id, d: t.d, a: t.a, descr: [t.desc, t.place].filter(Boolean).join(' | ') || t.type, cp: t.cp, vs: t.vs, type: t.type })) };
+}
 async function parseFile(file) {
+  if (/\.pdf$/i.test(file.name)) return parsePdf(file);
+  return { pdf: false, rows: await parseFileTable(file) };
+}
+async function parseFileTable(file) {
   if (/\.xlsx?$/i.test(file.name)) {
     const XLSX = await import('https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.mjs');
     const wb = XLSX.read(await file.arrayBuffer(), { cellDates: true });
@@ -342,7 +450,7 @@ function render() {
       const mer = {}; for (const t of l) { const k = merchant(t); mer[k] = (mer[k] || 0) - +t.a; }
       return `<details class="cat"><summary><div class="row" style="padding:0"><span class="lbl">${icoB(CAT[c]?.e)}${CAT[c]?.n || c}</span><b>${kc(v)}</b></div><div class="bar"><i style="width:${v / maxC * 100}%;background:var(--vio)"></i></div></summary>
       ${Object.entries(mer).sort((a, b) => b[1] - a[1]).map(([k, s]) => `<div class="sub row" style="padding:4px 0 4px 48px"><span class="mut">${esc(k)}</span><span>${kc(s)}</span></div>`).join('')}</details>`;
-    }).join('') || `<div class="mut sm" style="margin-top:8px">${S.tx.length ? 'V tomhle měsíci zatím žádné další útraty.' : 'Nahraj export pohybů z George (tlačítko ⤒ nahoře).'}</div>`}
+    }).join('') || `<div class="mut sm" style="margin-top:8px">${S.tx.length ? 'V tomhle měsíci zatím žádné další útraty.' : 'Nahraj výpisy v PDF nebo export z George (šipka nahoře). Můžeš jich vybrat víc najednou.'}</div>`}
   </div>
 
   <div class="card">
@@ -359,12 +467,12 @@ function render() {
     <details><summary><h2 style="margin:0">Všechny pohyby v ${MES2[+m.slice(5) - 1]} <span class="chip">${x.tx.length}</span></h2></summary>
     <div style="margin-top:10px">${x.tx.slice().sort((a, b) => String(b.d).localeCompare(String(a.d))).map(t => `<div class="tx" data-id="${t.id}"><div class="lbl" style="min-width:0">${icoB(CAT[t.cat]?.e)}<div class="n">${esc(merchant(t))}${t.who ? ` <span class="chip">${N[t.who]}</span>` : ''}<div class="mut xs">${+String(t.d).slice(8)}. ${+String(t.d).slice(5, 7)}. · ${CAT[t.cat]?.n || ''}</div></div></div><b class="${t.a > 0 ? 'pos' : 'neg'}">${t.a > 0 ? '+' : ''}${kc(t.a)}</b></div>`).join('') || '<div class="mut sm">Nic.</div>'}</div></details>
   </div>
-  <input type="file" id="fImp" accept=".csv,.xlsx,.xls,text/csv" style="display:none">`;
+  <input type="file" id="fImp" multiple accept=".pdf,.csv,.xlsx,.xls,application/pdf,text/csv" style="display:none">`;
 
   $('#mPrev').onclick = () => { S.m = addM(S.m, -1); render(); };
   $('#mNext').onclick = () => { if (S.m < thisMonth()) { S.m = addM(S.m, 1); render(); } };
   $('#bImp').onclick = () => $('#fImp').click();
-  $('#fImp').onchange = e => importFile(e.target.files[0]);
+  $('#fImp').onchange = e => importFile(e.target.files);
   $('#bSet').onclick = settingsSheet;
   $('#bManual').onclick = manualSheet;
   $('#pGo').onclick = addPlan;
@@ -398,18 +506,29 @@ async function addPlan() {
   catch (e) { toast('Nepovedlo se uložit: ' + e.message); }
 }
 
-async function importFile(file) {
-  if (!file) return;
-  try {
-    const rows = await parseFile(file);
-    const have = new Set(S.tx.map(t => t.id));
-    const fresh = rows.filter(t => !have.has(t.id)).map(t => ({ ...t, ...categorize(t) }));
-    await db.upsertTx(fresh);
-    if (!demo) S.tx.push(...fresh);
-    const ms = [...new Set(rows.map(t => t.d.slice(0, 7)))].sort();
-    if (ms.length) S.m = ms[ms.length - 1] > thisMonth() ? thisMonth() : ms[ms.length - 1];
-    render(); toast(fresh.length ? `Přidáno ${fresh.length} pohybů` : 'Všechno už tu bylo');
-  } catch (e) { toast(e.message); }
+async function importFile(files) {
+  files = [...(files || [])]; if (!files.length) return;
+  let added = 0, replaced = 0; const errs = [], allMs = [];
+  toast(files.length > 1 ? `Načítám ${files.length} souborů…` : 'Načítám…');
+  for (const file of files) {
+    try {
+      const { pdf, period, rows } = await parseFile(file);
+      if (pdf && period) {
+        // oficiální výpis nahradí dřívější export z George za stejné období
+        const old = S.tx.filter(t => !t.manual && String(t.id).startsWith('c') && t.d >= period[0] && t.d <= period[1]);
+        if (old.length) { await db.delTxIds(old.map(t => t.id)); const ids = new Set(old.map(t => t.id)); S.tx = S.tx.filter(t => !ids.has(t.id)); replaced += old.length; }
+      }
+      const have = new Set(S.tx.map(t => t.id));
+      const fresh = rows.filter(t => !have.has(t.id)).map(t => ({ ...t, ...categorize(t) }));
+      await db.upsertTx(fresh);
+      if (!demo) S.tx.push(...fresh);
+      added += fresh.length; allMs.push(...rows.map(t => t.d.slice(0, 7)));
+    } catch (e) { errs.push(e.message); }
+  }
+  const ms = [...new Set(allMs)].sort();
+  if (ms.length) S.m = ms[ms.length - 1] > thisMonth() ? thisMonth() : ms[ms.length - 1];
+  render();
+  toast([added ? `Přidáno ${added} pohybů` : (errs.length ? '' : 'Všechno už tu bylo'), ...errs].filter(Boolean).join(' · '));
 }
 
 function openSheet(html) { $('#sheetIn').innerHTML = html; $('#sheet').classList.add('on'); }
@@ -486,7 +605,7 @@ function loginView(msg) {
   };
 }
 function joinView() {
-  $('#app').innerHTML = `<div class="center"><span class="ico" style="width:64px;height:64px"><svg viewBox="0 0 24 24" fill="none" stroke="var(--vio)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:32px;height:32px"><path d="${ICONS.key}"/></svg></span><h1 style="margin:10px 0 6px">Skoro hotovo</h1><div class="mut">Přihlášen/a jako ${esc(S.user.email)}. Zadej kód, který Verča vidí v nastavení appky.</div>
+  $('#app').innerHTML = `<div class="center"><span class="ico" style="width:64px;height:64px"><svg viewBox="0 0 24 24" fill="none" stroke="var(--vio)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:32px;height:32px"><path d="${ICONS.key}"/></svg></span><h1 style="margin:10px 0 6px">Skoro hotovo</h1><div class="mut">Přihlášen/a jako ${esc(S.user.email)}. Zadej kód, který Paní Komárková vidí v nastavení appky.</div>
   <input id="jCode" inputmode="numeric" maxlength="6" placeholder="Kód" style="margin-top:16px;letter-spacing:6px;text-align:center;font-size:22px"><button class="btn" id="jGo">Připojit se</button>
   <button class="btn ghost" id="jOut">Jiný e-mail</button></div>`;
   $('#jGo').onclick = async () => { const { data, error } = await sb.rpc('join_household', { code: $('#jCode').value.trim() }); if (error || !data) return toast('Kód nesedí'); boot(); };
@@ -505,6 +624,7 @@ async function boot() {
     S.tx = d.tx; S.plans = d.plans;
     S.set = { ...DEF, contrib: { ...DEF.contrib } };
     for (const r of d.settings) S.set[r.k] = r.v;
+    S.set.names = { ...NAMES };
     render();
   } catch (e) { $('#app').innerHTML = `<div class="center"><div class="pill red">Něco se nepovedlo: ${esc(e.message)}</div></div>`; }
 }
