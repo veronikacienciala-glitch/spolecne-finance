@@ -606,15 +606,15 @@ function renderDov() {
     <div class="row sm"><span class="mut">Zpráva v trvalém příkazu</span><b>Dovolené</b></div>
   </div>
   <div class="card">
-    <h2>Kam vyrazit v ${MES2[+thisMonth().slice(5) - 1]}</h2>
-    ${can}
-  </div>
-  <div class="card">
     <h2>Můžeme si to dovolit?</h2>
     <div class="two" style="margin-top:12px"><input id="pName" placeholder="Víkend v Krkonoších"><input id="pPrice" inputmode="numeric" placeholder="Cena Kč" style="max-width:130px"></div>
     <select id="pMonth" style="margin-top:10px">${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(i => { const mm = addM(thisMonth(), i); return `<option value="${mm}">${i === 0 ? 'Teď / tento měsíc' : 'V ' + MES2[+mm.slice(5) - 1] + (mm.slice(0, 4) !== thisMonth().slice(0, 4) ? ' ' + mm.slice(0, 4) : '')}</option>`; }).join('')}</select>
     <button class="btn" id="pGo">Spočítat</button>
     ${plansHtml}
+  </div>
+  <div class="card">
+    <h2>Tipy na výlety</h2>
+    ${can}
   </div>
 
   </div>`;
