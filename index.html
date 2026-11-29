@@ -552,7 +552,7 @@ function render() {
     <select id="pMonth" style="margin-top:10px">${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(i => { const mm = addM(thisMonth(), i); return `<option value="${mm}">${i === 0 ? 'Teď / tento měsíc' : 'V ' + MES2[+mm.slice(5) - 1] + (mm.slice(0, 4) !== thisMonth().slice(0, 4) ? ' ' + mm.slice(0, 4) : '')}</option>`; }).join('')}</select>
     <button class="btn" id="pGo">Spočítat</button>
     ${plansHtml}
-    <div class="mut xs" style="margin-top:12px">Na účtu teď zhruba ${kc(rv.balance)} · běžný měsíc ${rv.net >= 0 ? '+' : '−'}${kc(Math.abs(rv.net))}</div>
+    <div class="mut xs" style="margin-top:12px;line-height:1.5">Počítám, že co měsíčně posíláte, to zhruba i utratíte. Výlet se proto platí z toho, co už na účtu je (teď asi ${kc(rv.balance)}).</div>
   </div>
 
   <div class="card">
@@ -573,48 +573,34 @@ function render() {
 }
 
 function afford(p, rv) {
+  // Jednoduchý model: co měsíčně pošlete, to zhruba i utratíte. Výlet se tedy platí z toho, co už je na účtu.
+  // Na účtu má po zaplacení zůstat aspoň na jeden nájem.
   const sh = S.set.share / 100, N = S.set.names;
-  const start = addM(rv.last, 1);
-  const pmOf = q => (q.month || start) < start ? start : q.month;
+  const pmOf = q => q.month || thisMonth();
   const pm = pmOf(p);
-  const plans = S.plans.filter(q => pmOf(q) < pm || (pmOf(q) === pm && S.plans.indexOf(q) <= S.plans.indexOf(p)));
-  const steps = []; let bal = rv.balance, minAfter = Infinity;
-  for (let m = start; m <= addM(pm, 2); m = addM(m, 1)) {
-    const trips = plans.filter(q => pmOf(q) === m);
-    bal += rv.net - trips.reduce((s, q) => s + +q.price, 0);
-    steps.push({ m, bal, trips });
-    if (m >= pm) minAfter = Math.min(minAfter, bal);
-  }
-  const need = minAfter < 0 ? Math.ceil(-minAfter / 100) * 100 : 0;
-  const n = steps.filter(x => x.m <= pm).length;
-  const mWord = k => k === 1 ? 'měsíc' : k < 5 ? 'měsíce' : 'měsíců';
-  const kam = pm === start ? 'teď' : 'v ' + MES2[+pm.slice(5) - 1];
-  const maxAbs = Math.max(1, rv.balance, ...steps.map(x => Math.abs(x.bal)));
-  const barRow = (label, val, note, bold) => {
-    const w = Math.min(100, Math.abs(val) / maxAbs * 100), neg = val < 0;
-    return `<div style="display:grid;grid-template-columns:62px 1fr 86px;align-items:center;gap:8px;padding:5px 0">
-      <span class="xs ${bold ? '' : 'mut'}" style="${bold ? 'font-weight:700' : ''}">${label}</span>
-      <div style="position:relative;height:12px;background:var(--card);border-radius:6px;overflow:hidden"><i style="position:absolute;left:0;top:0;bottom:0;width:${w}%;background:${neg ? 'var(--red)' : 'var(--grn)'};border-radius:6px;opacity:${bold ? 1 : .7}"></i></div>
-      <span class="xs" style="text-align:right;white-space:nowrap;color:${neg ? 'var(--red)' : 'var(--tx)'};${bold ? 'font-weight:700' : ''}">${neg ? '−' : ''}${kc(Math.abs(val))}</span></div>
-      ${note ? `<div class="xs" style="margin:-2px 0 4px 70px;color:var(--vio)">${note}</div>` : ''}`;
-  };
-  const why = rv.net >= 0
-    ? `Každý měsíc vám po nájmu a běžných útratách zbyde asi ${kc(rv.net)}.`
-    : `Každý měsíc posíláte ${kc(rv.inc)}, ale nájem s platbami (${kc(rv.fix)}) a běžné útraty (asi ${kc(rv.typVar)}) jsou víc, takže účet sám klesá asi o ${kc(-rv.net)} měsíčně.`;
-  let head, col;
-  if (!need) { head = `Vejdete se. Po zaplacení zůstane na účtu zhruba ${kc(steps.find(x => x.m === pm).bal)}.`; col = 'var(--grn)'; }
-  else {
-    col = 'var(--red)';
-    head = `Bude potřeba doposlat ${kc(need)}<div class="sm" style="margin-top:6px;color:var(--tx);opacity:.85;font-weight:500"><span style="white-space:nowrap">${N.verca} ${kc(need * sh)}</span> · <span style="white-space:nowrap">${N.domin} ${kc(need * (1 - sh))}</span></div>`;
-    if (n > 1) head += `<div class="sm mut" style="margin-top:6px;font-weight:400">Nebo do té doby posílat každý měsíc o ${kc(need / n)} víc.</div>`;
-  }
+  const earlier = S.plans.filter(q => q !== p && (pmOf(q) < pm || (pmOf(q) === pm && S.plans.indexOf(q) < S.plans.indexOf(p))));
+  const before = rv.balance - earlier.reduce((s, q) => s + +q.price, 0);
+  const after = before - p.price;
+  const keep = +S.set.rent || 0;
+  const need = after < keep ? Math.ceil((keep - after) / 100) * 100 : 0;
+  const kam = pm <= thisMonth() ? 'teď' : 'v ' + MES2[+pm.slice(5) - 1];
+  const W = Math.max(1, before);
+  const pct = v => Math.max(0, Math.min(100, v / W * 100));
+  const bar = `<div style="position:relative;height:16px;border-radius:8px;background:var(--card);overflow:hidden;margin-top:14px">
+      <i style="position:absolute;left:0;top:0;bottom:0;width:${pct(Math.max(0, after))}%;background:var(--grn)"></i>
+      <i style="position:absolute;left:${pct(Math.max(0, after))}%;top:0;bottom:0;width:${pct(Math.min(p.price, Math.max(0, before)))}%;background:${need ? 'var(--red)' : 'var(--vio)'}"></i>
+      <i style="position:absolute;left:${pct(keep)}%;top:-2px;bottom:-2px;width:2px;background:var(--tx);opacity:.8"></i></div>
+    <div class="xs mut" style="margin-top:6px"><span style="display:inline-block;width:2px;height:10px;background:var(--tx);vertical-align:middle;margin-right:6px"></span>čárka = kolik musí zůstat na nájem (${kc(keep)})</div>`;
+  const head = need
+    ? `Bude potřeba doposlat ${kc(need)}<div class="sm" style="margin-top:6px;color:var(--tx);opacity:.85;font-weight:500"><span style="white-space:nowrap">${N.verca} ${kc(need * sh)}</span> · <span style="white-space:nowrap">${N.domin} ${kc(need * (1 - sh))}</span></div>`
+    : `Ano, máte na to.`;
   return `<div class="res"><div class="row" style="padding:0"><b>${esc(p.name)} · ${kam}</b><span>${kc(p.price)}<button data-delplan="${p.id}" aria-label="Smazat" style="background:none;border:0;color:var(--mut);width:28px;height:28px;padding:5px;margin-left:4px;cursor:pointer;vertical-align:middle">${ic('x')}</button></span></div>
-    <div style="margin-top:10px;color:${col};font-weight:600">${head}</div>
-    <div class="xs mut" style="margin:16px 0 6px">Kolik bude na účtu na konci měsíce</div>
-    ${barRow('teď', rv.balance, '', false)}
-    ${steps.map(x => barRow(MES[+x.m.slice(5) - 1], x.bal, x.trips.length ? '↓ ' + x.trips.map(q => esc(q.name) + ' −' + kc(q.price)).join(', ') : '', x.trips.includes(p))).join('')}
-    <div class="sm" style="margin-top:12px;line-height:1.5">${why}${need ? ` V ${MES2[+steps.find(x => x.bal === minAfter).m.slice(5) - 1]} by na účtu chybělo ${kc(-minAfter)}, a to je potřeba doposlat, aby bylo na nájem.` : ''}</div>
-    <div class="mut xs" style="margin-top:8px">Podíl na ceně: ${N.verca} ${kc(p.price * sh)} · ${N.domin} ${kc(p.price * (1 - sh))}</div></div>`;
+    <div style="margin-top:10px;color:${need ? 'var(--red)' : 'var(--grn)'};font-weight:600">${head}</div>
+    ${bar}
+    <div class="row xs" style="margin-top:8px"><span class="mut">Na účtu ${earlier.length ? 'po dřívějších plánech' : 'teď'}</span><span>${kc(before)}</span></div>
+    <div class="row xs"><span class="mut">${esc(p.name)}</span><span>−${kc(p.price)}</span></div>
+    <div class="row xs"><b>Zůstane</b><b style="color:${need ? 'var(--red)' : 'var(--grn)'}">${after < 0 ? '−' : ''}${kc(Math.abs(after))}</b></div>
+    <div class="sm" style="margin-top:10px;line-height:1.5">${need ? `Po zaplacení by na účtu nezbylo na nájem (${kc(keep)}), proto je potřeba doposlat ${kc(need)}.` : `I po zaplacení zůstane na účtu dost na nájem.`}</div></div>`;
 }
 const monthsBetween = (a, b) => (+b.slice(0, 4) - +a.slice(0, 4)) * 12 + (+b.slice(5) - +a.slice(5));
 
