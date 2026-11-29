@@ -411,12 +411,14 @@ function renderRok() {
   const y = S.y, set = S.set, N = set.names, sh = set.share / 100;
   const ms = Array.from({ length: 12 }, (_, i) => y + '-' + String(i + 1).padStart(2, '0'));
   const have = new Set(months());
-  let sent = 0, spent = 0; const got = { verca: 0, domin: 0 }; const byCat = {}; let fixed = 0;
+  let sent = 0, spent = 0; const got = { verca: 0, domin: 0 }; const byCat = {}, catTx = {}, rows = []; let fixed = 0;
   const cells = ms.map((mm, i) => {
     if (!have.has(mm)) return `<div style="text-align:center;opacity:.35"><div style="position:relative;width:78px;height:78px;margin:0 auto">${miniRing(0, 'var(--vio)', 78)}</div><div class="sm" style="margin-top:8px">${MES[i]}</div><div class="mut xs">bez dat</div></div>`;
     const x = month(mm); const se = x.got.verca + x.got.domin + x.other, sp = x.fixedPaid + x.variable;
     sent += se; spent += sp; got.verca += x.got.verca; got.domin += x.got.domin; fixed += x.fixedPaid;
-    for (const [c, l] of Object.entries(x.byCat)) byCat[c] = (byCat[c] || 0) - l.reduce((s, t) => s + +t.a, 0);
+    for (const [c, l] of Object.entries(x.byCat)) { byCat[c] = (byCat[c] || 0) - l.reduce((s, t) => s + +t.a, 0); (catTx[c] = catTx[c] || []).push(...l); }
+    catTx.najem = (catTx.najem || []).concat(x.tx.filter(t => t.a < 0 && FIXED.includes(t.cat)));
+    rows.push([mm, x.got]);
     const pct = se > 0 ? Math.round(sp / se * 100) : 0, col = sp > se ? 'var(--red)' : 'var(--vio)';
     return `<button data-gom="${mm}" style="background:none;border:0;color:var(--tx);cursor:pointer;padding:0;font:inherit"><div style="position:relative;width:78px;height:78px;margin:0 auto">${miniRing(se > 0 ? sp / se : 0, col, 78)}<div style="position:absolute;inset:0;display:grid;place-items:center;font-weight:700;font-size:15px;color:${sp > se ? 'var(--red)' : 'var(--tx)'}">${pct} %</div></div><div class="sm" style="margin-top:8px;font-weight:600">${MES[i]}</div><div class="mut xs">${num(sp / 1000)} z ${num(se / 1000)} tis.</div></button>`;
   }).join('');
@@ -442,10 +444,17 @@ function renderRok() {
     <div class="row sm" style="margin-top:10px"><span><span class="dot" style="background:var(--v)"></span>${N.verca}</span><b>${kc(got.verca)}</b></div>
     <div class="row sm"><span><span class="dot" style="background:var(--d)"></span>${N.domin}</span><b>${kc(got.domin)}</b></div>
     <div class="sm" style="margin-top:10px">${fair}</div>
+    <details style="margin-top:12px"><summary class="mut sm">Po měsících ›</summary>
+      ${rows.map(([mm, g]) => `<div class="row sm"><span>${MES[+mm.slice(5) - 1]}</span><span><span style="color:var(--v)">${kc(g.verca)}</span> · <span style="color:var(--d)">${kc(g.domin)}</span></span></div>`).join('')}
+      <div class="row sm"><b>Celkem ${y}</b><b><span style="color:var(--v)">${kc(got.verca)}</span> · <span style="color:var(--d)">${kc(got.domin)}</span></b></div>
+    </details>
   </div>
   <div class="card">
     <h2>Na co šly peníze za rok</h2>
-    ${cats.map(([c, v]) => `<div class="cat"><div class="row" style="padding:0"><span class="lbl">${icoB(c === 'najem' ? 'home' : CAT[c]?.e)}${c === 'najem' ? 'Nájem a pravidelné platby' : CAT[c]?.n || c}</span><b>${kc(v)}</b></div><div class="bar"><i style="width:${v / maxC * 100}%;background:var(--vio)"></i></div></div>`).join('') || '<div class="mut sm">Zatím nic.</div>'}
+    ${cats.map(([c, v]) => { const top = (catTx[c] || []).filter(t => t.a < 0).sort((a, b) => a.a - b.a).slice(0, 5);
+      return `<details class="cat"><summary><div class="row" style="padding:0"><span class="lbl">${icoB(c === 'najem' ? 'home' : CAT[c]?.e)}${c === 'najem' ? 'Nájem a pravidelné platby' : CAT[c]?.n || c}</span><b>${kc(v)}</b></div><div class="bar"><i style="width:${v / maxC * 100}%;background:var(--vio)"></i></div></summary>
+      <div class="mut xs" style="margin:10px 0 2px 48px">5 největších výdajů</div>
+      ${top.map(t => `<div class="sub row" style="padding:4px 0 4px 48px"><span class="mut" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(merchant(t))} <span class="xs">· ${+String(t.d).slice(8)}. ${+String(t.d).slice(5, 7)}.</span></span><span>${kc(-t.a)}</span></div>`).join('')}</details>`; }).join('') || '<div class="mut sm">Zatím nic.</div>'}
   </div>`;
   $('#bBack').onclick = () => { S.view = 'mesic'; render(); };
   if ($('#yPrev')) { $('#yPrev').onclick = () => { S.y = String(+S.y - 1); renderRok(); }; $('#yNext').onclick = () => { S.y = String(+S.y + 1); renderRok(); }; }
@@ -506,7 +515,6 @@ function render() {
       <div><span class="dot" style="background:var(--v)"></span><b>${N.verca}</b><div class="big" style="font-size:24px;margin-top:10px;white-space:nowrap"><small>Kč</small>${num(x.got.verca)}</div><div class="mut xs" style="margin-top:10px">${missing.verca ? `ještě ${kc(missing.verca)} z ${kc(x.exp.verca)}` : `domluveno ${kc(x.exp.verca)}`}</div></div>
       <div><span class="dot" style="background:var(--d)"></span><b>${N.domin}</b><div class="big" style="font-size:24px;margin-top:10px;white-space:nowrap"><small>Kč</small>${num(x.got.domin)}</div><div class="mut xs" style="margin-top:10px">${missing.domin ? `ještě ${kc(missing.domin)} z ${kc(x.exp.domin)}` : `domluveno ${kc(x.exp.domin)}`}</div></div>
     </div>
-    <div class="sm">${fair}</div>
     <details style="margin-top:12px"><summary class="mut sm">Po měsících ›</summary>
       ${y.rows.map(([mm, g]) => `<div class="row sm"><span>${MES[+mm.slice(5) - 1]}</span><span><span style="color:var(--v)">${kc(g.verca)}</span> · <span style="color:var(--d)">${kc(g.domin)}</span></span></div>`).join('') || '<div class="mut sm">Zatím nic.</div>'}
       <div class="row sm"><b>Celkem ${m.slice(0, 4)}</b><b><span style="color:var(--v)">${kc(y.got.verca)}</span> · <span style="color:var(--d)">${kc(y.got.domin)}</span></b></div>
