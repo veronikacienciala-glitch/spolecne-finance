@@ -71,7 +71,5 @@ create policy p_all on plans for all to authenticated using (is_member()) with c
 revoke all on function join_household(text) from public, anon;
 grant execute on function join_household(text) to authenticated;
 
-insert into members(email, name, person) values
-  ('veronika.cienciala@gmail.com', 'Verča', 'verca'),
-  ('silbergerveronika@gmail.com', 'Verča', 'verca')
-  on conflict (email) do nothing;
+-- První členka se přidá ručně v SQL editoru (e-mail se do veřejného kódu nedává):
+-- insert into members(email, name, person) values ('tvuj@email.cz', 'Paní Komárková', 'verca');

@@ -90,6 +90,7 @@ const ICONS = {
   cash: 'M3 7h18v10H3zM12 12m-2.5 0a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0', back: 'M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3',
   up: 'M12 15V3m0 0-5 5m5-5 5 5M4 21h16', gear: 'M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4',
   heart: 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z', check: 'M5 12l5 5L20 7', alert: 'M12 8v5M12 17h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',
+  sofa: 'M4 11V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v3M3 11h18v6H3zM5 17v2M19 17v2', pulse: 'M3 12h4l2-6 4 12 2-6h6', gift: 'M4 10h16v10H4zM3 7h18v3H3zM12 7v13M12 7c-2-4-6-3-5 0M12 7c2-4 6-3 5 0',
   key: 'M14 10a4 4 0 1 0-1.2 2.8L20 20M17 17l2-2', mail: 'M3 6h18v12H3zM3 7l9 6 9-6', x: 'M6 6l12 12M18 6L6 18'
 };
 const ic = (n, col) => `<svg viewBox="0 0 24 24" fill="none" stroke="${col || 'currentColor'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${ICONS[n] || ICONS.dots}"/></svg>`;
@@ -98,32 +99,38 @@ const CATS = [
   { id: 'najem', n: 'Nájem', e: 'home' },
   { id: 'pravidelne', n: 'Pravidelné platby', e: 'repeat' },
   { id: 'jidlo', n: 'Nákupy jídla', e: 'basket' },
-  { id: 'domacnost', n: 'Domácnost', e: 'bag' },
+  { id: 'domacnost', n: 'Domácnost a nábytek', e: 'sofa' },
+  { id: 'zdravi', n: 'Zdraví a sport', e: 'pulse' },
+  { id: 'nakupy', n: 'Oblečení a online nákupy', e: 'bag' },
   { id: 'restaurace', n: 'Restaurace a kavárny', e: 'fork' },
   { id: 'cestovani', n: 'Výlety a cesty', e: 'plane' },
   { id: 'auto', n: 'Auto a doprava', e: 'car' },
   { id: 'ostatni', n: 'Ostatní', e: 'dots' },
   { id: 'prispevek', n: 'Příspěvek na účet', e: 'cash' },
-  { id: 'vratka', n: 'Vratka', e: 'back' }
+  { id: 'vratka', n: 'Vratka', e: 'back' },
+  { id: 'prijem', n: 'Dary a jiné příjmy', e: 'gift' }
 ];
 const CAT = Object.fromEntries(CATS.map(c => [c.id, c]));
 const FIXED = ['najem', 'pravidelne'];
 const KW = [
-  ['jidlo', /albert|billa|lidl|kaufland|tesco|penny|globus|rohlik|kosik|makro|potraviny|zabka|norma|bila labut/],
-  ['domacnost', /ikea|jysk|dm drogerie|\bdm\b|rossmann|teta|hornbach|obi|bauhaus|mobelix|xxxlutz|alza|datart|mall\.cz/],
-  ['restaurace', /restaura|bistro|cafe|kavarn|coffee|pizz|burger|sushi|wolt|bolt food|foodora|damejidlo|pub|bar\b/],
-  ['cestovani', /booking|airbnb|ryanair|wizz|easyjet|smartwings|letiste|airport|hotel|regiojet|ceske drahy|cd\.cz|leo express|flixbus|invia|cedok|kempinski/],
-  ['auto', /shell|omv|mol\b|orlen|benzina|eurooil|parking|parkov|dalnicni|myto|bolt|uber|liftago|dpmb|idos/],
-  ['pravidelne', /cez|e\.on|eon|innogy|pre\b|plyn|elektrin|o2\b|t-mobile|vodafone|internet|netflix|spotify|disney|hbo|pojist|sipo|voda|teplo|fond oprav|svj/]
+  ['jidlo', /dekujeme,? rohl|rohlik|albert|billa|lidl|kaufland|tesco|penny|globus|kosik|makro|potravin|zabka|norma\b|bila labut|\bjip\b|farmarsk|formagg|pekar|bageter|chleba|am food|brothers wines|vinarstv|vinars|mikrosvin|vilgain|nespresso|deli\b/],
+  ['restaurace', /restaura|\brest\.|bistro|cafe|caffe|kavarn|coffee|caipla|hladink|hostinec|mori resta|charlies|u mateje|losteria|grill|havana|mcdonald|kimono|koliba|croissant|helados|la fuente|gails|flat iron|qerko|wolt|bolt food|foodora|damejidlo|pizz|burger|sushi|cukrar|mlsna|purezza|ono\b|ono -|panda|capolitos|malak|vesela veverka|partners on bo|\bpub\b/],
+  ['auto', /orlen|\bmol\b|shell|omv|benzina|eurooil|oil\b|d-oil|plus oil|zerogas|geco|\bw8\b|cerpaci|automyc|je & ne|je a ne|parkov|parking|easypark|edalnice|dalnicni|myto|bolt|uber|liftago|idsjmk|pidlitack|dpmb|thule/],
+  ['domacnost', /beliani|ikea|jysk|hornbach|obi\b|bauhaus|mobelix|xxxlutz|datart|alza|dm drogerie|rossmann|teta\b|uni hobby|pepco|bbbox|kvetin|potreby|hobby|blazek/],
+  ['zdravi', /gym|fitness|tenis|badmin|penta clinic|clinic|dr\. max|lekarn|pharmac|tanecni|pulse8|virus gy|physio|fyzio/],
+  ['nakupy', /shein|temu|aliexpr|aliexpress|allegro|etsy|notino|about y|primark|kiko|marks|zalando|answear|h&m|zara|futurum|klarna/],
+  ['cestovani', /booking|airbnb|ryanair|wizz|easyjet|smartwings|letiste|airport|avolta|hotel|resort|getyourguide|regiojet|ceske drahy|leo express|flixbus|invia|cedok|termy|slevomat/],
+  ['pravidelne', /apple\.com\/bill|hbomax|netflix|spotify|disney|\bcez\b|e\.on|\beon\b|innogy|o2 czech|t-mobile|vodafone|pojist|sipo/]
 ];
+const ONLINE = /apple|temu|shein|klarna|etsy|allegro|aliexpr|getyourguide|ryanair|booking|revolut|globdat/;
+const CATV = 2;
 const NAMES = { verca: 'Paní Komárková', domin: 'Pan Komárek' };
 const DEF = {
   share: 40,                       // Verčin podíl v %
-  contrib: { verca: 26000, domin: 39000 },
-  rent: 42700,
+  contrib: { verca: 26000, domin: 33000 },
+  rent: 41900,
   regular: [],                     // [{name, amount}]
   buffer: 0,                       // rezerva na účtu na začátku dat
-  myAcc: { verca: ['5708157073'], domin: [] },
   names: { verca: 'Paní Komárková', domin: 'Pan Komárek' }
 };
 
@@ -147,6 +154,7 @@ const db = {
     return { members: m.data, tx: t.data, settings: s.data, plans: p.data };
   },
   async upsertTx(rows) { if (demo) { for (const r of rows) { const i = S.tx.findIndex(x => x.id === r.id); if (i < 0) S.tx.push(r); } return; } for (let i = 0; i < rows.length; i += 500) { const { error } = await sb.from('tx').upsert(rows.slice(i, i + 500), { onConflict: 'id', ignoreDuplicates: true }); if (error) throw error; } },
+  async saveTx(rows) { if (demo) return; for (let i = 0; i < rows.length; i += 500) { const { error } = await sb.from('tx').upsert(rows.slice(i, i + 500), { onConflict: 'id' }); if (error) throw error; } },
   async updTx(id, patch) { if (demo) return; const { error } = await sb.from('tx').update(patch).eq('id', id); if (error) throw error; },
   async delTxIds(ids) { if (demo) return; for (let i = 0; i < ids.length; i += 200) { const { error } = await sb.from('tx').delete().in('id', ids.slice(i, i + 200)); if (error) throw error; } },
   async delTx(id) { if (demo) return; const { error } = await sb.from('tx').delete().eq('id', id); if (error) throw error; },
@@ -289,7 +297,6 @@ function parseBankCsv(text) {
   if (hi < 0) throw new Error('Tohle nevypadá jako export pohybů z George.');
   return parseBankRows(rows[hi], rows.slice(hi + 1));
 }
-const JOINT = '5956676083';
 function loadScript(src) { return new Promise((ok, no) => { if ([...document.scripts].some(s => s.src === src)) return ok(); const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('Nepodařilo se načíst čtečku PDF')); document.head.appendChild(s); }); }
 async function parsePdf(file) {
   await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
@@ -299,7 +306,7 @@ async function parsePdf(file) {
   for (let i = 1; i <= doc.numPages; i++) { const pg = await doc.getPage(i); const tc = await pg.getTextContent(); pages.push(tc.items.map(it => ({ str: it.str, x: it.transform[4], y: it.transform[5], w: it.width }))); }
   const { meta, tx } = parseCS(linesFromPdfPages(pages));
   if (!tx.length) throw new Error(file.name + ': nenašla jsem v něm žádné pohyby');
-  if (meta.account && !meta.account.includes(JOINT)) throw new Error(file.name + ' je výpis z jiného účtu (' + meta.account + ')');
+  if (meta.account && S.set.joint && !meta.account.includes(S.set.joint)) throw new Error(file.name + ' je výpis z jiného účtu (' + meta.account + ')');
   return { pdf: true, period: meta.period, rows: tx.map(t => ({ id: 'p' + t.id, d: t.d, a: t.a, descr: [t.desc, t.place].filter(Boolean).join(' | ') || t.type, cp: t.cp, vs: t.vs, type: t.type })) };
 }
 async function parseFile(file) {
@@ -320,18 +327,26 @@ async function parseFileTable(file) {
 
 // ---------- třídění ----------
 function guessWho(t) {
-  const s = norm(t.descr + ' ' + t.cp), set = S.set;
-  for (const p of ['verca', 'domin']) if ((set.myAcc[p] || []).some(n => n && t.cp.includes(n))) return p;
-  if (/dominik|domin/.test(s)) return 'domin';
-  if (/veronik|silberger/.test(s)) return 'verca';
+  if (!t.cp) return null;                                   // jen převody z/na účet, ne platby kartou
+  const acc = S.set.acc || {};   // čísla účtů jsou jen v databázi, ne v kódu
+  for (const p of ['verca', 'domin']) if ((acc[p] || []).some(n => n && t.cp.includes(n))) return p;
+  const s = norm(t.descr);
+  if (/dominik/.test(s)) return 'domin';
+  if (/veronik/.test(s)) return 'verca';
   return null;
 }
 function categorize(t) {
-  if (t.a > 0) { const w = guessWho(t); return w ? { cat: 'prispevek', who: w } : { cat: 'vratka', who: null }; }
-  if (Math.abs(Math.abs(t.a) - S.set.rent) < 1 || /najem|najemne/.test(norm(t.descr))) return { cat: 'najem', who: null };
   const s = norm(t.descr);
+  if (t.a > 0) {
+    const w = guessWho(t); if (w) return { cat: 'prispevek', who: w };
+    return { cat: t.cp ? 'prijem' : 'vratka', who: null };   // převod od někoho jiného = dar / příjem, kartou = vratka
+  }
+  if (/najem/.test(s) || Math.abs(Math.abs(t.a) - S.set.rent) < 1) return { cat: 'najem', who: null };
+  const w = guessWho(t); if (w) return { cat: 'prispevek', who: w };   // převod zpátky na vlastní účet
   for (const r of S.set.regular) if (r.name && (s.includes(norm(r.name)) || Math.abs(Math.abs(t.a) - r.amount) < 1 && r.amount > 0)) return { cat: 'pravidelne', who: null };
   for (const [c, rx] of KW) if (rx.test(s)) return { cat: c, who: null };
+  const cc = (t.descr || '').match(/\|\s*([A-Z]{2})\s/);
+  if (cc && cc[1] !== 'CZ' && !ONLINE.test(s)) return { cat: 'cestovani', who: null };   // platba kartou v zahraničí
   return { cat: 'ostatni', who: null };
 }
 const merchant = t => (t.descr || '').split('|')[0].trim() || t.type || 'Bez názvu';
@@ -342,24 +357,25 @@ function month(m) {
   const tx = inM(m), set = S.set;
   const got = { verca: 0, domin: 0 };
   for (const t of tx) {
-    if (t.cat === 'prispevek' && t.who && t.a > 0) got[t.who] += +t.a;
+    if (t.cat === 'prispevek' && t.who) got[t.who] += +t.a;
     if (t.manual && t.who && t.a < 0) got[t.who] += -t.a;      // zaplaceno ze svého za společné
   }
   const exp = set.contrib;
-  const income = Math.max(got.verca, exp.verca) + Math.max(got.domin, exp.domin);
+  const other = tx.filter(t => t.cat === 'prijem').reduce((s, t) => s + +t.a, 0);
+  const income = Math.max(got.verca, exp.verca) + Math.max(got.domin, exp.domin) + other;
   const fixedPlan = set.rent + set.regular.reduce((s, r) => s + (+r.amount || 0), 0);
   const fixedPaid = -tx.filter(t => t.a < 0 && FIXED.includes(t.cat)).reduce((s, t) => s + +t.a, 0);
   const fixed = Math.max(fixedPlan, fixedPaid);
   const byCat = {};
   for (const t of tx) {
-    if (t.cat === 'prispevek' || FIXED.includes(t.cat)) continue;
+    if (t.cat === 'prispevek' || t.cat === 'prijem' || FIXED.includes(t.cat)) continue;
     const c = t.cat === 'vratka' ? 'ostatni' : t.cat;
     (byCat[c] = byCat[c] || []).push(t);
   }
-  const variable = -tx.filter(t => !FIXED.includes(t.cat) && t.cat !== 'prispevek').reduce((s, t) => s + +t.a, 0);
+  const variable = -tx.filter(t => !FIXED.includes(t.cat) && t.cat !== 'prispevek' && t.cat !== 'prijem').reduce((s, t) => s + +t.a, 0);
   const free = income - fixed;
   const left = free - variable;
-  return { tx, got, exp, income, fixed, fixedPlan, fixedPaid, variable, free, left, byCat };
+  return { tx, got, exp, other, income, fixed, fixedPlan, fixedPaid, variable, free, left, byCat };
 }
 function months() {
   const ms = [...new Set(S.tx.map(t => String(t.d).slice(0, 7)))].sort();
@@ -393,7 +409,7 @@ function render() {
   const frac = x.free > 0 ? x.left / x.free : 0;
   const missing = { verca: Math.max(0, x.exp.verca - x.got.verca), domin: Math.max(0, x.exp.domin - x.got.domin) };
   let status;
-  if (x.left < 0) { const need = -x.left; status = `<div class="pill red">Je potřeba doplnit ${kc(need)} · ${N.verca} ${kc(need * sh)}, ${N.domin} ${kc(need * (1 - sh))}</div>`; }
+  if (x.left < 0) { const need = -x.left; status = `<div class="pill red" style="border-radius:18px;padding:12px 18px;line-height:1.6">Je potřeba doplnit <b>${kc(need)}</b><br><span style="opacity:.85"><span style="white-space:nowrap">${N.verca} ${kc(need * sh)}</span> · <span style="white-space:nowrap">${N.domin} ${kc(need * (1 - sh))}</span></span></div>`; }
   else status = `<div class="pill grn">${isCur ? 'Zatím to vychází, nic doplňovat nemusíte' : 'Měsíc vyšel, nic se nedoplňovalo'}</div>`;
 
   // kategorie
@@ -552,7 +568,7 @@ function manualSheet() {
   <label>Kdo platil</label><select id="mWho"><option value="verca" ${me === 'verca' ? 'selected' : ''}>${N.verca}</option><option value="domin" ${me === 'domin' ? 'selected' : ''}>${N.domin}</option></select>
   <label>Za co</label><input id="mNote" placeholder="Booking – Pec pod Sněžkou">
   <div class="two"><div><label>Částka</label><input id="mAmt" inputmode="numeric" placeholder="Kč"></div><div><label>Datum</label><input id="mDate" type="date" value="${new Date().toISOString().slice(0, 10)}"></div></div>
-  <label>Kategorie</label><select id="mCat">${CATS.filter(c => !['prispevek', 'vratka'].includes(c.id)).map(c => `<option value="${c.id}" ${c.id === 'cestovani' ? 'selected' : ''}>${c.n}</option>`).join('')}</select>
+  <label>Kategorie</label><select id="mCat">${CATS.filter(c => !['prispevek', 'vratka', 'prijem'].includes(c.id)).map(c => `<option value="${c.id}" ${c.id === 'cestovani' ? 'selected' : ''}>${c.n}</option>`).join('')}</select>
   <button class="btn" id="mSave">Přidat</button>`);
   $('#mSave').onclick = async () => {
     const a = parseFloat(($('#mAmt').value || '').replace(/\s/g, '').replace(',', '.')); if (!(a > 0)) return toast('Napiš částku');
@@ -625,6 +641,11 @@ async function boot() {
     S.set = { ...DEF, contrib: { ...DEF.contrib } };
     for (const r of d.settings) S.set[r.k] = r.v;
     S.set.names = { ...NAMES };
+    if ((+S.set.catv || 0) < CATV) {
+      const changed = [];
+      for (const t of S.tx) { if (t.manual) continue; const c = categorize(t); if (c.cat !== t.cat || c.who !== t.who) { Object.assign(t, c); changed.push(t); } }
+      try { await db.saveTx(changed); await db.setSetting('catv', CATV); S.set.catv = CATV; } catch (e) { console.warn(e); }
+    }
     render();
   } catch (e) { $('#app').innerHTML = `<div class="center"><div class="pill red">Něco se nepovedlo: ${esc(e.message)}</div></div>`; }
 }
