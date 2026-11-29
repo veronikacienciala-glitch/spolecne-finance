@@ -73,3 +73,19 @@ grant execute on function join_household(text) to authenticated;
 
 -- První členka se přidá ručně v SQL editoru (e-mail se do veřejného kódu nedává):
 -- insert into members(email, name, person) values ('tvuj@email.cz', 'Paní Komárková', 'verca');
+
+-- Wishlist
+create table if not exists wishes (
+  id uuid primary key default gen_random_uuid(),
+  url text,
+  title text,
+  price numeric,
+  image text,
+  for_whom text not null,
+  done boolean default false,
+  created_by text,
+  created_at timestamptz default now()
+);
+alter table wishes enable row level security;
+drop policy if exists w_all on wishes;
+create policy w_all on wishes for all to authenticated using (is_member()) with check (is_member());
