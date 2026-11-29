@@ -777,7 +777,9 @@ function afford(p, rv) {
   const pm = pmOf(p);
   const plans = S.plans.filter(q => pmOf(q) < pm || (pmOf(q) === pm && S.plans.indexOf(q) <= S.plans.indexOf(p)));
   const steps = []; let bal = rv.balance;
-  for (let m = cur; m <= pm; m = addM(m, 1)) { const trips = plans.filter(q => pmOf(q) === m); const before = bal; bal -= trips.reduce((s, q) => s + +q.price, 0); steps.push({ m, before, bal, trips }); }
+  const fm = fund().monthly;   // každý měsíc přibude, co pošlete do fondu na dovolené
+  for (let m = cur; m <= pm; m = addM(m, 1)) { const trips = plans.filter(q => pmOf(q) === m); if (m > cur) bal += fm; const before = bal; bal -= trips.reduce((s, q) => s + +q.price, 0); steps.push({ m, before, bal, trips }); }
+  const nMonths = steps.filter(x => x.m > cur).length;
   const need = bal < keep ? Math.ceil((keep - bal) / 100) * 100 : 0;
   const W = Math.max(1, rv.balance);
   const pc = v => Math.max(0, Math.min(100, v / W * 100));
@@ -789,13 +791,18 @@ function afford(p, rv) {
         <i style="position:absolute;left:${pc(keep)}%;top:0;bottom:0;width:2px;background:var(--tx);opacity:.7"></i></div>
       <span class="xs" style="text-align:right;white-space:nowrap;${mine ? 'font-weight:700' : ''};color:${after < keep ? 'var(--red)' : 'var(--tx)'}">${after < 0 ? '−' : ''}${kc(Math.abs(after))}</span></div>
       ${other ? `<div class="xs" style="margin:-3px 0 4px 74px;color:var(--vio)">${other}</div>` : ''}`;
+  const extra = need && nMonths ? Math.ceil(need / nMonths / 100) * 100 : 0;
+  const split = v => `<span style="white-space:nowrap">${N.verca} ${kc(v * sh)}</span> · <span style="white-space:nowrap">${N.domin} ${kc(v * (1 - sh))}</span>`;
+  const head = !need
+    ? `Ano. Když budete do fondu posílat ${kc(fm)} měsíčně, po výletu zůstane ${kc(bal)} a na běžný měsíc (${kc(keep)}) to stačí.`
+    : extra
+      ? `Posílejte od ${['ledna','února','března','dubna','května','června','července','srpna','září','října','listopadu','prosince'][+addM(cur, 1).slice(5) - 1]} navíc ${kc(extra)} měsíčně, celkem ${kc(fm + extra)} do fondu.<div class="sm" style="margin-top:6px;color:var(--tx);opacity:.85;font-weight:500">${split(fm + extra)} měsíčně</div>`
+      : `Bude potřeba doposlat ${kc(need)}, aby po výletu zůstalo na běžný měsíc (${kc(keep)}).<div class="sm" style="margin-top:6px;color:var(--tx);opacity:.85;font-weight:500">${split(need)}</div>`;
+  if (extra) { bal += extra * nMonths; for (const x of steps) { const k = steps.filter(y => y.m > cur && y.m <= x.m).length; x.before += extra * k; x.bal += extra * k; } }
   const rows = steps.map(x => line(x.m === cur ? 'teď' : MES[+x.m.slice(5) - 1], x.before, x.bal, x.trips.includes(p), x.trips.length ? '− ' + x.trips.map(q => esc(q.name) + ' ' + kc(q.price)).join(', ') : '')).join('');
-  const head = need
-    ? `Bude potřeba doposlat ${kc(need)}, aby po výletu zůstalo na běžný měsíc (${kc(keep)}).<div class="sm" style="margin-top:6px;color:var(--tx);opacity:.85;font-weight:500"><span style="white-space:nowrap">${N.verca} ${kc(need * sh)}</span> · <span style="white-space:nowrap">${N.domin} ${kc(need * (1 - sh))}</span></div>`
-    : `Ano. Po výletu zůstane ${kc(bal)}, na běžný měsíc (${kc(keep)}) to stačí.`;
   const kam = pm === cur ? 'teď' : 'v ' + MES2[+pm.slice(5) - 1];
   return `<div class="res"><div class="row" style="padding:0"><b>${esc(p.name)} · ${kam}</b><span>${kc(p.price)}<button data-delplan="${p.id}" aria-label="Smazat" style="background:none;border:0;color:var(--mut);width:28px;height:28px;padding:5px;margin-left:4px;cursor:pointer;vertical-align:middle">${ic('x')}</button></span></div>
-    <div style="margin:10px 0 10px;color:${need ? 'var(--red)' : 'var(--grn)'};font-weight:600;line-height:1.45">${head}</div>
+    <div style="margin:10px 0 10px;color:${!need ? 'var(--grn)' : extra ? 'var(--vio)' : 'var(--red)'};font-weight:600;line-height:1.45">${head}</div>
     ${rows}</div>`;
 }
 const monthsBetween = (a, b) => (+b.slice(0, 4) - +a.slice(0, 4)) * 12 + (+b.slice(5) - +a.slice(5));
