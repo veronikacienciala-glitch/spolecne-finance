@@ -685,6 +685,7 @@ function render() {
 
   // rozdělení příspěvků
   const tot = x.got.verca + x.got.domin;
+  const pv = tot ? Math.round(x.got.verca / tot * 100) : set.share;   // skutečný podíl v daném měsíci
   const y = yearSplit(m.slice(0, 4)), yt = y.got.verca + y.got.domin;
   const diffV = y.got.verca - yt * sh;
   let fair;
@@ -712,8 +713,8 @@ function render() {
     <div style="text-align:center;margin:-4px 0 16px">${status}</div>
     <div class="bar" style="height:14px">${tot ? `<i style="width:${x.got.verca / tot * 100}%;background:var(--v)"></i><i style="width:${x.got.domin / tot * 100}%;background:var(--d)"></i>` : ''}</div>
     <div class="who">
-      <div><span class="dot" style="background:var(--v)"></span><b>${N.verca}</b><div class="big" style="font-size:24px;margin-top:10px;white-space:nowrap"><small>Kč</small>${num(x.got.verca)}</div><div class="mut xs" style="margin-top:10px">${missing.verca ? `<span style="white-space:nowrap">ještě ${kc(missing.verca)}</span><br><span style="white-space:nowrap">z ${kc(x.exp.verca)} (${set.share} %)</span>` : `domluveno<br><span style="white-space:nowrap">${kc(x.exp.verca)} (${set.share} %)</span>`}</div></div>
-      <div><span class="dot" style="background:var(--d)"></span><b>${N.domin}</b><div class="big" style="font-size:24px;margin-top:10px;white-space:nowrap"><small>Kč</small>${num(x.got.domin)}</div><div class="mut xs" style="margin-top:10px">${missing.domin ? `<span style="white-space:nowrap">ještě ${kc(missing.domin)}</span><br><span style="white-space:nowrap">z ${kc(x.exp.domin)} (${100 - set.share} %)</span>` : `domluveno<br><span style="white-space:nowrap">${kc(x.exp.domin)} (${100 - set.share} %)</span>`}</div></div>
+      <div><span class="dot" style="background:var(--v)"></span><b>${N.verca}</b><div class="big" style="font-size:24px;margin-top:10px;white-space:nowrap"><small>Kč</small>${num(x.got.verca)}</div><div class="mut xs" style="margin-top:10px">${missing.verca ? `<span style="white-space:nowrap">ještě ${kc(missing.verca)}</span><br><span style="white-space:nowrap">z ${kc(x.exp.verca)} (${pv} %)</span>` : `domluveno<br><span style="white-space:nowrap">${kc(x.exp.verca)} (${pv} %)</span>`}</div></div>
+      <div><span class="dot" style="background:var(--d)"></span><b>${N.domin}</b><div class="big" style="font-size:24px;margin-top:10px;white-space:nowrap"><small>Kč</small>${num(x.got.domin)}</div><div class="mut xs" style="margin-top:10px">${missing.domin ? `<span style="white-space:nowrap">ještě ${kc(missing.domin)}</span><br><span style="white-space:nowrap">z ${kc(x.exp.domin)} (${100 - pv} %)</span>` : `domluveno<br><span style="white-space:nowrap">${kc(x.exp.domin)} (${100 - pv} %)</span>`}</div></div>
     </div>
     <details style="margin-top:12px"><summary class="mut sm">Po měsících ›</summary>
       ${y.rows.map(([mm, g]) => `<div class="row sm"><span>${MES[+mm.slice(5) - 1]}</span><span><span style="color:var(--v)">${kc(g.verca)}</span> · <span style="color:var(--d)">${kc(g.domin)}</span></span></div>`).join('') || '<div class="mut sm">Zatím nic.</div>'}
