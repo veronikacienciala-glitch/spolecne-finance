@@ -406,7 +406,11 @@ function render() {
   const m = S.m, x = month(m), set = S.set, N = set.names, sh = set.share / 100;
   const isCur = m === thisMonth();
   const col = x.left >= 0 ? 'var(--grn)' : 'var(--red)';
-  const frac = x.free > 0 ? x.left / x.free : 0;
+  const sent = x.got.verca + x.got.domin + x.other;
+  const spent = x.fixedPaid + x.variable;
+  const over = spent > sent;
+  const frac = sent > 0 ? spent / sent : 0;
+  const rcol = over ? 'var(--red)' : 'var(--vio)';
   const missing = { verca: Math.max(0, x.exp.verca - x.got.verca), domin: Math.max(0, x.exp.domin - x.got.domin) };
   let status;
   if (x.left < 0) { const need = -x.left; status = `<div class="pill red" style="border-radius:18px;padding:12px 18px;line-height:1.6">Je potřeba doplnit <b>${kc(need)}</b><br><span style="opacity:.85"><span style="white-space:nowrap">${N.verca} ${kc(need * sh)}</span> · <span style="white-space:nowrap">${N.domin} ${kc(need * (1 - sh))}</span></span></div>`; }
@@ -430,28 +434,38 @@ function render() {
   else if (diffV > 0) fair = `Letos poslala <b>${N.verca}</b> o <b>${kc(diffV)}</b> víc, než je její ${set.share}% podíl.`;
   else fair = `Letos poslal <b>${N.domin}</b> o <b>${kc(-diffV)}</b> víc, než je jeho ${100 - set.share}% podíl.`;
 
-  const sent = x.got.verca + x.got.domin + x.other;
-  const spent = x.fixedPaid + x.variable;
   const rv = reserve();
   const plansHtml = S.plans.map(p => afford(p, rv)).join('');
 
   $('#app').innerHTML = `
   <div class="top"><h1>Společné finance</h1><div style="display:flex;gap:8px"><button class="hbtn" id="bImp" aria-label="Nahrát pohyby">${ic('up')}</button><button class="hbtn" id="bSet" aria-label="Nastavení">${ic('gear')}</button></div></div>
   <div class="hero">
-    <div class="ring">${ringSvg(frac, col)}<div class="in"><div class="mut sm">${x.left >= 0 ? (isCur ? 'zbývá' : 'zbylo') : 'chybí'}</div><div class="big" style="color:${col}"><small>Kč</small>${Math.abs(Math.round(x.left)).toLocaleString('cs-CZ').replace(/\u00a0/g, ' ')}</div><div class="mut xs">z ${kc(x.free)}</div></div></div>
+    <div class="ring">${ringSvg(frac, rcol)}<div class="in"><div class="mut sm">utraceno</div><div class="big" style="font-size:44px;color:${over ? 'var(--red)' : 'var(--tx)'}">${sent > 0 ? Math.round(spent / sent * 100) : 0} %</div><div class="mut xs">z poslaných peněz</div></div></div>
+    <div class="two" style="gap:12px;margin-top:28px;text-align:left">
+      <div style="background:var(--card);border-radius:16px;padding:16px"><div class="mut sm">Poslali jsme</div><div class="big" style="font-size:24px;margin-top:8px;white-space:nowrap;color:var(--grn)"><small>Kč</small>${num(sent)}</div></div>
+      <div style="background:var(--card);border-radius:16px;padding:16px"><div class="mut sm">Utratili jsme</div><div class="big" style="font-size:24px;margin-top:8px;white-space:nowrap;color:${over ? 'var(--red)' : 'var(--tx)'}"><small>Kč</small>${num(spent)}</div></div>
+    </div>
   </div>
-  <div style="text-align:center;margin:0 0 22px"><div class="mnav"><button id="mPrev" aria-label="Předchozí měsíc">‹</button><b>${mName(m)}</b><button id="mNext" aria-label="Další měsíc" ${isCur ? 'style="visibility:hidden"' : ''}>›</button></div><div class="mut xs" style="margin-top:12px">po nájmu a pravidelných platbách</div>
-    ${status}
+  <div style="text-align:center;margin:0 0 22px"><div class="mnav"><button id="mPrev" aria-label="Předchozí měsíc">‹</button><b>${mName(m)}</b><button id="mNext" aria-label="Další měsíc" ${isCur ? 'style="visibility:hidden"' : ''}>›</button></div>    ${status}
   </div>
 
   <div class="card">
-    <h2>Jak si stojíme v ${MES2[+m.slice(5) - 1]}</h2>
-    <div class="two" style="gap:12px">
-      <div style="background:var(--card2);border-radius:16px;padding:16px"><div class="mut sm">Poslali jsme</div><div class="big" style="font-size:26px;margin-top:8px;white-space:nowrap;color:var(--grn)"><small>Kč</small>${num(sent)}</div></div>
-      <div style="background:var(--card2);border-radius:16px;padding:16px"><div class="mut sm">Utratili jsme</div><div class="big" style="font-size:26px;margin-top:8px;white-space:nowrap"><small>Kč</small>${num(spent)}</div></div>
+    <h2>Kdo kolik poslal</h2>
+    <div class="bar" style="height:14px">${tot ? `<i style="width:${x.got.verca / tot * 100}%;background:var(--v)"></i><i style="width:${x.got.domin / tot * 100}%;background:var(--d)"></i>` : ''}</div>
+    <div class="who">
+      <div><span class="dot" style="background:var(--v)"></span><b>${N.verca}</b><div class="big" style="font-size:24px;margin-top:10px;white-space:nowrap"><small>Kč</small>${num(x.got.verca)}</div><div class="mut xs" style="margin-top:10px">${missing.verca ? `ještě ${kc(missing.verca)} z ${kc(x.exp.verca)}` : `domluveno ${kc(x.exp.verca)}`}</div></div>
+      <div><span class="dot" style="background:var(--d)"></span><b>${N.domin}</b><div class="big" style="font-size:24px;margin-top:10px;white-space:nowrap"><small>Kč</small>${num(x.got.domin)}</div><div class="mut xs" style="margin-top:10px">${missing.domin ? `ještě ${kc(missing.domin)} z ${kc(x.exp.domin)}` : `domluveno ${kc(x.exp.domin)}`}</div></div>
     </div>
-    <div class="bar" style="height:12px;margin-top:16px">${sent > 0 ? `<i style="width:${Math.min(100, spent / sent * 100)}%;background:${spent > sent ? 'var(--red)' : 'var(--vio)'}"></i>` : ''}</div>
-    <div class="row sm" style="margin-top:10px"><span class="mut">Nájem a pravidelné platby</span><span>${kc(x.fixedPaid || x.fixedPlan)}</span></div>
+    <div class="sm">${fair}</div>
+    <details style="margin-top:12px"><summary class="mut sm">Po měsících ›</summary>
+      ${y.rows.map(([mm, g]) => `<div class="row sm"><span>${MES[+mm.slice(5) - 1]}</span><span><span style="color:var(--v)">${kc(g.verca)}</span> · <span style="color:var(--d)">${kc(g.domin)}</span></span></div>`).join('') || '<div class="mut sm">Zatím nic.</div>'}
+      <div class="row sm"><b>Celkem ${m.slice(0, 4)}</b><b><span style="color:var(--v)">${kc(y.got.verca)}</span> · <span style="color:var(--d)">${kc(y.got.domin)}</span></b></div>
+    </details>
+  </div>
+
+  <div class="card">
+    <h2>Rozpočet na ${MES[+m.slice(5) - 1]}</h2>
+    <div class="row sm"><span class="mut">Nájem a pravidelné platby</span><span>${kc(x.fixedPaid || x.fixedPlan)}</span></div>
     <div class="row sm"><span class="mut">Ostatní útraty</span><span>${kc(x.variable)}</span></div>
     <div class="row sm"><span class="mut">Rozpočet na útraty mimo nájem</span><span>${kc(x.free)}</span></div>
     <div class="sm" style="margin-top:10px;color:${x.left >= 0 ? 'var(--grn)' : 'var(--red)'}">${x.left >= 0 ? `Z rozpočtu zbývá ${kc(x.left)}.` : `Rozpočet jsme přetáhli o ${kc(-x.left)}.`}</div>
@@ -467,20 +481,6 @@ function render() {
       return `<details class="cat"><summary><div class="row" style="padding:0"><span class="lbl">${icoB(CAT[c]?.e)}${CAT[c]?.n || c}</span><b>${kc(v)}</b></div><div class="bar"><i style="width:${v / maxC * 100}%;background:var(--vio)"></i></div></summary>
       ${Object.entries(mer).sort((a, b) => b[1] - a[1]).map(([k, s]) => `<div class="sub row" style="padding:4px 0 4px 48px"><span class="mut">${esc(k)}</span><span>${kc(s)}</span></div>`).join('')}</details>`;
     }).join('') || `<div class="mut sm" style="margin-top:8px">${S.tx.length ? 'V tomhle měsíci zatím žádné další útraty.' : 'Nahraj výpisy v PDF nebo export z George (šipka nahoře). Můžeš jich vybrat víc najednou.'}</div>`}
-  </div>
-
-  <div class="card">
-    <h2>Kdo kolik poslal</h2>
-    <div class="bar" style="height:14px">${tot ? `<i style="width:${x.got.verca / tot * 100}%;background:var(--v)"></i><i style="width:${x.got.domin / tot * 100}%;background:var(--d)"></i>` : ''}</div>
-    <div class="who">
-      <div><span class="dot" style="background:var(--v)"></span><b>${N.verca}</b><div class="big" style="font-size:24px;margin-top:10px;white-space:nowrap"><small>Kč</small>${num(x.got.verca)}</div><div class="mut xs" style="margin-top:10px">${missing.verca ? `ještě ${kc(missing.verca)} z ${kc(x.exp.verca)}` : `domluveno ${kc(x.exp.verca)}`}</div></div>
-      <div><span class="dot" style="background:var(--d)"></span><b>${N.domin}</b><div class="big" style="font-size:24px;margin-top:10px;white-space:nowrap"><small>Kč</small>${num(x.got.domin)}</div><div class="mut xs" style="margin-top:10px">${missing.domin ? `ještě ${kc(missing.domin)} z ${kc(x.exp.domin)}` : `domluveno ${kc(x.exp.domin)}`}</div></div>
-    </div>
-    <div class="sm">${fair}</div>
-    <details style="margin-top:12px"><summary class="mut sm">Po měsících ›</summary>
-      ${y.rows.map(([mm, g]) => `<div class="row sm"><span>${MES[+mm.slice(5) - 1]}</span><span><span style="color:var(--v)">${kc(g.verca)}</span> · <span style="color:var(--d)">${kc(g.domin)}</span></span></div>`).join('') || '<div class="mut sm">Zatím nic.</div>'}
-      <div class="row sm"><b>Celkem ${m.slice(0, 4)}</b><b><span style="color:var(--v)">${kc(y.got.verca)}</span> · <span style="color:var(--d)">${kc(y.got.domin)}</span></b></div>
-    </details>
   </div>
 
   <div class="card">
