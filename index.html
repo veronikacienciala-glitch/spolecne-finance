@@ -557,16 +557,28 @@ function trips() {
   }
   return out.filter(tr => tr.cost >= 1000).reverse();
 }
+// Nápady na výlety pro dva, odhad ceny včetně dopravy, ubytování a jídla. Každý měsíc jiný mix: 2× Evropa, 2× exotika, 2× Česko.
+const IDEAS = {
+  eu: [['Amsterdam', 4, 40000], ['Řím', 4, 35000], ['Lago di Garda', 5, 40000], ['Toskánsko', 6, 45000], ['Sicílie', 7, 50000], ['Malaga a Andalusie', 7, 45000], ['Barcelona', 4, 35000], ['Mallorca', 7, 50000], ['Lisabon', 5, 40000], ['Madeira', 7, 55000], ['Paříž', 4, 45000], ['Nice a Azurové pobřeží', 5, 50000], ['Kréta', 7, 50000], ['Split a ostrovy', 6, 40000], ['Rakouské Alpy na lyže', 4, 40000], ['Dolomity', 5, 45000], ['Kodaň', 4, 45000], ['Londýn', 4, 45000], ['Vídeň a termály', 3, 20000], ['Neapol a Amalfi', 6, 50000]],
+  ex: [['Kanada, Skalisté hory', 14, 160000], ['Japonsko', 14, 150000], ['Bali', 14, 100000], ['Thajsko', 14, 90000], ['Mexiko, Yucatán', 12, 120000], ['Island', 7, 90000], ['Maroko', 7, 45000], ['Vietnam', 14, 90000], ['Srí Lanka', 12, 85000], ['Mauricius', 10, 130000], ['Kapverdy', 8, 70000], ['Jordánsko a Petra', 7, 60000], ['New York', 7, 110000], ['Norské fjordy', 7, 80000], ['Zanzibar', 10, 100000], ['Kostarika', 14, 140000]],
+  cz: [['Krkonoše', 2, 8000], ['Krkonoše na lyže', 3, 14000], ['Šumava', 2, 7000], ['Jeseníky', 2, 7000], ['Beskydy, výšlap na Lysou horu', 1, 2000], ['Pálava a Mikulov', 1, 2500], ['Lednice a Valtice', 1, 2000], ['Český ráj', 2, 7000], ['Praha na víkend', 2, 8000], ['Telč a Vysočina', 1, 2000], ['Moravský kras', 1, 1500], ['Orlické hory', 2, 6000], ['Wellness víkend na Vysočině', 2, 9000], ['Kutná Hora', 1, 2000]]
+};
+function pickIdeas() {
+  const d = new Date(), seed = d.getFullYear() * 12 + d.getMonth();
+  const pick = (arr, n, off) => { const out = []; for (let i = 0; out.length < n; i++) { const it = arr[(seed * (7 + off) + i * 5 + off) % arr.length]; if (!out.includes(it)) out.push(it); } return out; };
+  const cz = pick(IDEAS.cz, 2, 3);
+  return [...pick(IDEAS.eu, 2, 1).map(x => ['eu', ...x]), ...pick(IDEAS.ex, 2, 2).map(x => ['ex', ...x]), ...cz.map(x => ['cz', ...x])];
+}
 function renderDov() {
   const N = S.set.names, sh = S.set.share / 100, f = fund(), rv = reserve();
   const ins = insight(); const typ = ins ? Object.entries(ins.avg).filter(([c]) => c !== 'cestovani').reduce((s, [, v]) => s + v, 0) : 0;
   const keep = Math.round(((+S.set.rent || 0) + typ) / 100) * 100;
   const have = f.started ? Math.max(0, f.saved) : Math.max(0, rv.balance - keep);
-  const tr = trips();
   const plansHtml = S.plans.map(p => afford(p, rv)).join('');
-  const can = tr.filter(t => !/Ázerbájdžán/.test(t.name)).map(t => {
-    const ok = t.cost <= have, k = ok ? 0 : (f.monthly ? Math.ceil((t.cost - have) / f.monthly) : null);
-    return `<div class="row sm"><span>${esc(t.name)}${t.name !== 'Letenky a ubytování' ? ` <span class="mut xs">· ${t.days} ${t.days === 1 ? 'den' : t.days < 5 ? 'dny' : 'dní'}</span>` : ''}</span><span style="white-space:nowrap;color:${ok ? 'var(--grn)' : 'var(--mut)'}">${ok ? 'máte' : k ? 'za ' + k + ' ' + (k === 1 ? 'měsíc' : k < 5 ? 'měsíce' : 'měsíců') : ''} · ${kc(t.cost)}</span></div>`;
+  const ideas = pickIdeas();
+  const can = ideas.map(([kind, name, days, cost]) => {
+    const ok = cost <= have, k = ok ? 0 : (f.monthly ? Math.ceil((cost - have) / f.monthly) : null);
+    return `<div class="row sm" style="padding:10px 0"><span class="lbl">${icoB(kind === 'cz' ? 'home' : 'plane', kind === 'ex' ? 'var(--v)' : 'var(--vio)')}<span>${name}<div class="mut xs">${days} ${days === 1 ? 'den' : days < 5 ? 'dny' : 'dní'} · ≈ ${kc(cost)}</div></span></span><span class="xs" style="white-space:nowrap;font-weight:600;color:${ok ? 'var(--grn)' : 'var(--mut)'}">${ok ? 'máte' : k ? 'za ' + k + ' ' + (k === 1 ? 'měsíc' : k < 5 ? 'měsíce' : 'měsíců') : ''}</span></div>`;
   }).join('');
   $('#app').innerHTML = `
   <div class="top"><div style="display:flex;align-items:center;gap:12px"><button class="hbtn" id="bBack" aria-label="Zpět">${ic('left')}</button><h1>Dovolené</h1></div></div>
@@ -583,8 +595,8 @@ function renderDov() {
     <div class="row sm"><span class="mut">Zpráva v trvalém příkazu</span><b>Dovolené</b></div>
   </div>
   <div class="card">
-    <h2>Na co máme</h2>
-    ${can || '<div class="mut sm">Zatím tu nejsou žádné výlety.</div>'}
+    <h2>Kam vyrazit v ${MES2[+thisMonth().slice(5) - 1]}</h2>
+    ${can}
   </div>
   <div class="card">
     <h2>Můžeme si to dovolit?</h2>
@@ -594,10 +606,6 @@ function renderDov() {
     ${plansHtml}
   </div>
 
-  <div class="card">
-    <h2>Kde jsme byli</h2>
-    ${tr.map(t => `<details class="cat"><summary><div class="row" style="padding:0"><span class="lbl">${icoB('plane')}<span>${esc(t.name)}<div class="mut xs">${+String(t.from).slice(8)}. ${+String(t.from).slice(5, 7)}. ${String(t.from).slice(0, 4)} · ${t.days} ${t.days === 1 ? 'den' : t.days < 5 ? 'dny' : 'dní'}</div></span></span><b>${kc(t.cost)}</b></div></summary>
-      ${t.tx.map(x => `<div class="sub row" style="padding:4px 0 4px 48px"><span class="mut">${esc(merchant(x))}</span><span>${kc(-x.a)}</span></div>`).join('')}</details>`).join('')}
   </div>`;
   $('#bBack').onclick = () => { S.view = 'mesic'; render(); };
   $('#pGo').onclick = addPlan;
