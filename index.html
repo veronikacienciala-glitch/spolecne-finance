@@ -442,7 +442,7 @@ function insightCard() {
   const ins = insight(); if (!ins) return '';
   const set = S.set, N = set.names, sh = set.share / 100, rv = reserve();
   const inc = rv.inc, rent = rv.fix;
-  const rows = [['jidlo', 'Nákupy jídla'], ['restaurace', 'Restaurace a kavárny'], ['auto', 'Auto a doprava'], ['domacnost', 'Domácnost a nábytek'], ['nakupy', 'Oblečení a nákupy'], ['zdravi', 'Zdraví a sport'], ['cestovani', 'Výlety a cesty']];
+  const rows = [['jidlo', 'Nákupy jídla'], ['restaurace', 'Restaurace a kavárny'], ['auto', 'Auto a doprava'], ['domacnost', 'Domácnost a nábytek'], ['nakupy', 'Oblečení a nákupy'], ['cestovani', 'Výlety a cesty']];
   const cmp = rows.map(([c, n]) => { const v = Math.round(ins.avg[c] || 0), b = BENCH[c]; return { c, n, v, b, ratio: b ? v / b : 0 }; });
   const max = Math.max(...cmp.map(r => Math.max(r.v, r.b)), 1);
   const row = r => `<div style="padding:10px 0;border-top:1px solid var(--line)">
@@ -506,7 +506,6 @@ function renderRok() {
     <div class="mut sm" style="margin:-6px 0 18px">Kolik procent z poslaných peněz jsme v každém měsíci utratili. Pod kroužkem je útrata z poslaného v tisících. Klepnutím otevřeš měsíc.</div>
     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:22px 8px">${cells}</div>
   </div>
-  ${insightCard()}
   <div class="card">
     <h2>Kdo kolik poslal za rok</h2>
     <div class="bar" style="height:14px">${tot ? `<i style="width:${got.verca / tot * 100}%;background:var(--v)"></i><i style="width:${got.domin / tot * 100}%;background:var(--d)"></i>` : ''}</div>
@@ -524,7 +523,8 @@ function renderRok() {
       return `<details class="cat"><summary><div class="row" style="padding:0"><span class="lbl">${icoB(c === 'najem' ? 'home' : CAT[c]?.e)}${c === 'najem' ? 'Nájem a pravidelné platby' : CAT[c]?.n || c}</span><b>${kc(v)}</b></div><div class="bar"><i style="width:${v / maxC * 100}%;background:var(--vio)"></i></div></summary>
       <div class="mut xs" style="margin:10px 0 2px 48px">5 největších výdajů</div>
       ${top.map(t => `<div class="sub row" style="padding:4px 0 4px 48px"><span class="mut" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(merchant(t))} <span class="xs">· ${+String(t.d).slice(8)}. ${+String(t.d).slice(5, 7)}.</span></span><span>${kc(-t.a)}</span></div>`).join('')}</details>`; }).join('') || '<div class="mut sm">Zatím nic.</div>'}
-  </div>`;
+  </div>
+  ${insightCard()}`;
   $('#bBack').onclick = () => { S.view = 'mesic'; render(); };
   if ($('#yPrev')) { $('#yPrev').onclick = () => { S.y = String(+S.y - 1); renderRok(); }; $('#yNext').onclick = () => { S.y = String(+S.y + 1); renderRok(); }; }
   document.querySelectorAll('[data-gom]').forEach(b => b.onclick = () => { S.m = b.dataset.gom; S.view = 'mesic'; render(); scrollTo(0, 0); });
@@ -608,8 +608,6 @@ function render() {
     <div class="sm" style="margin-top:8px;font-weight:600;color:${bal >= 0 ? 'var(--grn)' : 'var(--red)'}">${bal >= 0 ? `${isCur ? 'Zatím zbývá' : 'Zbylo'} ${kc(bal)}.` : `Přetáhli jsme o ${kc(-bal)}.`}</div>
   </div>
 
-  <button class="card" id="bIns" style="display:flex;align-items:center;gap:12px;width:100%;border:0;color:var(--tx);text-align:left;cursor:pointer;font:inherit">${icoB('pulse')}<div style="flex:1"><b>Jak hospodaříme</b><div class="mut sm">Srovnání s ostatními domácnostmi a doporučení</div></div><span class="mut" style="font-size:20px">›</span></button>
-
   <div class="card">
     <h2>Můžeme si to dovolit?</h2>
     <div class="two" style="margin-top:12px"><input id="pName" placeholder="Víkend v Krkonoších"><input id="pPrice" inputmode="numeric" placeholder="Cena Kč" style="max-width:130px"></div>
@@ -622,6 +620,8 @@ function render() {
     <details><summary><h2 style="margin:0">Všechny pohyby v ${MES2[+m.slice(5) - 1]} <span class="chip">${x.tx.length}</span></h2></summary>
     <div style="margin-top:10px">${x.tx.slice().sort((a, b) => String(b.d).localeCompare(String(a.d))).map(t => `<div class="tx" data-id="${t.id}"><div class="lbl" style="min-width:0">${icoB(CAT[t.cat]?.e)}<div class="n">${esc(merchant(t))}${t.who ? ` <span class="chip">${N[t.who]}</span>` : ''}<div class="mut xs">${+String(t.d).slice(8)}. ${+String(t.d).slice(5, 7)}. · ${CAT[t.cat]?.n || ''}</div></div></div><b class="${t.a > 0 ? 'pos' : 'neg'}">${t.a > 0 ? '+' : ''}${kc(t.a)}</b></div>`).join('') || '<div class="mut sm">Nic.</div>'}</div></details>
   </div>
+
+  <button class="card" id="bIns" style="display:flex;align-items:center;gap:12px;width:100%;border:0;color:var(--tx);text-align:left;cursor:pointer;font:inherit">${icoB('pulse')}<div style="flex:1"><b>Jak hospodaříme</b><div class="mut sm">Srovnání s ostatními domácnostmi a doporučení</div></div><span class="mut" style="font-size:20px">›</span></button>
   <input type="file" id="fImp" multiple accept=".pdf,.csv,.xlsx,.xls,application/pdf,text/csv" style="display:none">`;
 
   $('#mPrev').onclick = () => { S.m = addM(S.m, -1); render(); };
