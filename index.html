@@ -525,20 +525,22 @@ function render() {
   const col = x.left >= 0 ? 'var(--grn)' : 'var(--red)';
   const sent = x.got.verca + x.got.domin + x.other;
   const spent = x.fixedPaid + x.variable;
+  const unpaid = isCur ? Math.max(0, x.fixedPlan - x.fixedPaid) : 0;
+  const bal = sent - spent - unpaid;
   const over = spent > sent;
   const frac = sent > 0 ? spent / sent : 0;
   const rcol = over ? 'var(--red)' : 'var(--vio)';
   const missing = { verca: Math.max(0, x.exp.verca - x.got.verca), domin: Math.max(0, x.exp.domin - x.got.domin) };
   let status;
-  if (x.left < 0) { const need = -x.left; status = `<div class="pill red" style="display:block;margin-top:0;border-radius:18px;padding:12px 18px;line-height:1.6">Je potřeba doplnit <b>${kc(need)}</b><br><span style="opacity:.85"><span style="white-space:nowrap">${N.verca} ${kc(need * sh)}</span> · <span style="white-space:nowrap">${N.domin} ${kc(need * (1 - sh))}</span></span></div>`; }
+  if (bal < 0) { const need = -bal; status = `<div class="pill red" style="display:block;margin-top:0;border-radius:18px;padding:12px 18px;line-height:1.6">Je potřeba doplnit <b>${kc(need)}</b><br><span style="opacity:.85"><span style="white-space:nowrap">${N.verca} ${kc(need * sh)}</span> · <span style="white-space:nowrap">${N.domin} ${kc(need * (1 - sh))}</span></span></div>`; }
   else status = `<div class="pill grn" style="margin-top:0">${isCur ? 'Zatím to vychází, nic doplňovat nemusíte' : 'Měsíc vyšel, nic se nedoplňovalo'}</div>`;
 
   // kategorie
-  const cats = Object.entries(x.byCat).map(([c, l]) => [c, -l.reduce((s, t) => s + +t.a, 0), l]).filter(c => c[1] > 0).sort((a, b) => b[1] - a[1]);
-  const maxC = Math.max(1, ...cats.map(c => c[1]));
-  const fixedRows = [['home', 'Nájem', set.rent], ...set.regular.map(r => ['repeat', r.name, +r.amount])];
+  const cats = Object.entries(x.byCat).map(([c, l]) => [c, -l.reduce((s, t) => s + +t.a, 0), l]).filter(c => Math.round(c[1]) !== 0).sort((a, b) => b[1] - a[1]);
+  const maxC = Math.max(1, x.fixedPaid, ...cats.map(c => c[1]));
+  const fixedRows = [];
   const planned = set.regular.map(r => norm(r.name)).filter(Boolean);
-  const paidFix = {}; for (const t of x.tx) if (t.cat === 'pravidelne' && t.a < 0) { const k = merchant(t); if (!planned.some(pn => norm(k).includes(pn))) paidFix[k] = (paidFix[k] || 0) - +t.a; }
+  const paidFix = {}; for (const t of x.tx) if (FIXED.includes(t.cat) && t.a < 0) { const k = t.cat === 'najem' ? 'Nájem' : merchant(t); paidFix[k] = (paidFix[k] || 0) - +t.a; }
   for (const [k, v] of Object.entries(paidFix)) fixedRows.push(['repeat', k, v]);
 
   // rozdělení příspěvků
@@ -580,23 +582,19 @@ function render() {
   </div>
 
   <div class="card">
-    <h2>Rozpočet na ${MES[+m.slice(5) - 1]}</h2>
-    <div class="row sm"><span class="mut">Nájem a pravidelné platby</span><span>${kc(x.fixedPaid || x.fixedPlan)}</span></div>
-    <div class="row sm"><span class="mut">Ostatní útraty</span><span>${kc(x.variable)}</span></div>
-    <div class="row sm"><span class="mut">Rozpočet na útraty mimo nájem</span><span>${kc(x.free)}</span></div>
-    <div class="sm" style="margin-top:10px;color:${x.left >= 0 ? 'var(--grn)' : 'var(--red)'}">${x.left >= 0 ? `Z rozpočtu zbývá ${kc(x.left)}.` : `Rozpočet jsme přetáhli o ${kc(-x.left)}.`}</div>
-  </div>
-
-  <div class="card">
     <h2>Na co jde společný účet</h2>
-    <details class="cat"><summary><div class="row" style="padding:0"><span class="lbl">${icoB('home')}Nájem a pravidelné platby</span><b>${kc(x.fixed)}</b></div><div class="bar"><i style="width:100%;background:var(--vio);opacity:.55"></i></div></summary>
-      ${fixedRows.map(r => `<div class="sub row" style="padding:4px 0 4px 48px"><span class="mut">${esc(r[1])}</span><span>${kc(r[2])}</span></div>`).join('')}
+    <details class="cat"><summary><div class="row" style="padding:0"><span class="lbl">${icoB('home')}Nájem a pravidelné platby</span><b>${kc(x.fixedPaid)}</b></div><div class="bar"><i style="width:${x.fixedPaid / maxC * 100}%;background:var(--vio)"></i></div></summary>
+      ${fixedRows.map(r => `<div class="sub row" style="padding:4px 0 4px 48px"><span class="mut">${esc(r[1])}</span><span>${kc(r[2])}</span></div>`).join('') || `<div class="sub mut" style="padding:4px 0 4px 48px">V tomhle měsíci platba nájmu ve výpisu není${isCur ? ' (ještě odejde)' : ''}.</div>`}
     </details>
     ${cats.map(([c, v, l]) => {
       const mer = {}; for (const t of l) { const k = merchant(t); mer[k] = (mer[k] || 0) - +t.a; }
       return `<details class="cat"><summary><div class="row" style="padding:0"><span class="lbl">${icoB(CAT[c]?.e)}${CAT[c]?.n || c}</span><b>${kc(v)}</b></div><div class="bar"><i style="width:${v / maxC * 100}%;background:var(--vio)"></i></div></summary>
       ${Object.entries(mer).sort((a, b) => b[1] - a[1]).map(([k, s]) => `<div class="sub row" style="padding:4px 0 4px 48px"><span class="mut">${esc(k)}</span><span>${kc(s)}</span></div>`).join('')}</details>`;
     }).join('') || `<div class="mut sm" style="margin-top:8px">${S.tx.length ? 'V tomhle měsíci zatím žádné další útraty.' : 'Nahraj výpisy v PDF nebo export z George (šipka nahoře). Můžeš jich vybrat víc najednou.'}</div>`}
+    <div class="row" style="border-top:2px solid var(--line);margin-top:6px;padding-top:12px"><b>Celkem utraceno</b><b>${kc(spent)}</b></div>
+    <div class="row sm"><span class="mut">Poslali jsme</span><span>${kc(sent)}</span></div>
+    ${unpaid ? `<div class="row sm"><span class="mut">Nájem, který ještě odejde</span><span>${kc(unpaid)}</span></div>` : ''}
+    <div class="sm" style="margin-top:8px;font-weight:600;color:${bal >= 0 ? 'var(--grn)' : 'var(--red)'}">${bal >= 0 ? `${isCur ? 'Zatím zbývá' : 'Zbylo'} ${kc(bal)}.` : `Přetáhli jsme o ${kc(-bal)}.`}</div>
   </div>
 
   <button class="card" id="bIns" style="display:flex;align-items:center;gap:12px;width:100%;border:0;color:var(--tx);text-align:left;cursor:pointer;font:inherit">${icoB('pulse')}<div style="flex:1"><b>Jak hospodaříme</b><div class="mut sm">Srovnání s ostatními domácnostmi a doporučení</div></div><span class="mut" style="font-size:20px">›</span></button>
