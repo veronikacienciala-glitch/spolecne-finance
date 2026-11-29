@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Společné">
+<meta name="theme-color" content="#15121c">
+<title>Společné finance</title>
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+:root{--bg:#15121c;--card:#1f1b28;--card2:#272233;--tx:#f3eefa;--mut:#a59cb5;--vio:#b49cff;--grn:#7be0b4;--red:#ff8fa3;--v:#f7a8d0;--d:#8fd3ff;--line:#2f2940;--r:22px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif}
+body{padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 40px);max-width:560px;margin:0 auto}
+h1{font-size:22px;margin:0}h2{font-size:17px;margin:0 0 14px}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.ib{background:var(--card);border:0;color:var(--tx);width:40px;height:40px;border-radius:50%;font-size:18px;cursor:pointer}
+.card{background:var(--card);border-radius:var(--r);padding:20px;margin:14px 0}
+.mut{color:var(--mut)}.sm{font-size:14px}.xs{font-size:12.5px}
+.hero{text-align:center;padding:26px 0 18px}
+.mnav{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:6px}
+.mnav button{background:none;border:0;color:var(--mut);font-size:22px;cursor:pointer;padding:4px 10px}
+.mnav b{font-size:15px;font-weight:600;min-width:120px}
+.ring{position:relative;width:230px;height:230px;margin:10px auto 0}
+.ring svg{transform:rotate(-90deg)}
+.ring .in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.big{font-size:34px;font-weight:700;letter-spacing:-.5px}
+.pill{display:inline-block;padding:8px 14px;border-radius:999px;background:var(--card2);font-size:14px;margin-top:14px}
+.pill.red{background:#3a1f2a;color:var(--red)}.pill.grn{background:#1d3329;color:var(--grn)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0}
+.row+.row{border-top:1px solid var(--line)}
+.bar{height:12px;border-radius:8px;background:var(--card2);overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.who{display:flex;gap:12px;margin:8px 0 14px}
+.who div{flex:1;background:var(--card2);border-radius:16px;padding:14px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+details summary{list-style:none;cursor:pointer}details summary::-webkit-details-marker{display:none}
+.cat{padding:10px 0}.cat+.cat{border-top:1px solid var(--line)}
+.cat .bar{height:8px;margin-top:7px}
+.sub{padding:6px 0 4px 30px;font-size:14px}
+.btn{display:block;width:100%;border:0;border-radius:16px;padding:15px;font-size:16px;font-weight:600;background:var(--vio);color:#1a1424;cursor:pointer;margin-top:12px}
+.btn.ghost{background:var(--card2);color:var(--tx)}
+input,select{width:100%;background:var(--card2);border:1px solid var(--line);color:var(--tx);border-radius:14px;padding:13px 14px;font-size:16px;font-family:inherit}
+label{display:block;font-size:13px;color:var(--mut);margin:12px 0 6px}
+.two{display:flex;gap:10px}.two>*{flex:1}
+.res{margin-top:14px;padding:16px;border-radius:16px;background:var(--card2)}
+.sheet{position:fixed;inset:0;background:#0009;display:none;align-items:flex-end;justify-content:center;z-index:9}
+.sheet.on{display:flex}
+.sheet>div{background:var(--card);width:100%;max-width:560px;border-radius:26px 26px 0 0;padding:22px 18px calc(env(safe-area-inset-bottom) + 22px);max-height:88vh;overflow:auto}
+.tx{display:flex;justify-content:space-between;gap:10px;padding:10px 0;font-size:14.5px;cursor:pointer}
+.tx+.tx{border-top:1px solid var(--line)}
+.tx .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pos{color:var(--grn)}.neg{color:var(--tx)}
+.center{min-height:80vh;display:flex;flex-direction:column;justify-content:center}
+.chip{display:inline-block;background:var(--card2);border-radius:999px;padding:3px 9px;font-size:12px;color:var(--mut);margin-left:6px}
+.reg{display:flex;gap:8px;margin-top:8px}.reg input:first-child{flex:2}.reg button{flex:0 0 44px;background:var(--card2);border:0;color:var(--mut);border-radius:12px;font-size:18px}
+.toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:var(--card2);padding:12px 18px;border-radius:14px;font-size:14px;display:none;z-index:10}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="sheet" id="sheet"><div id="sheetIn"></div></div>
+<div class="toast" id="toast"></div>
+<script src="config.js"></script>
+<script type="module">
+// ---------- pomocné ----------
+const $ = s => document.querySelector(s);
+const kc = v => (Math.round(v) || 0).toLocaleString('cs-CZ').replace(/ /g, ' ') + ' Kč';
+const MES = ['leden','únor','březen','duben','květen','červen','červenec','srpen','září','říjen','listopad','prosinec'];
+const MES2 = ['lednu','únoru','březnu','dubnu','květnu','červnu','červenci','srpnu','září','říjnu','listopadu','prosinci'];
+const mName = m => MES[+m.slice(5) - 1] + ' ' + m.slice(0, 4);
+const thisMonth = () => new Date().toISOString().slice(0, 7);
+const addM = (m, n) => { const d = new Date(+m.slice(0, 4), +m.slice(5) - 1 + n, 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const norm = s => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
+function toast(t) { const e = $('#toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(e._t); e._t = setTimeout(() => e.style.display = 'none', 2600); }
+
+const CATS = [
+  { id: 'najem', n: 'Nájem', e: '🏠' },
+  { id: 'pravidelne', n: 'Pravidelné platby', e: '🔁' },
+  { id: 'jidlo', n: 'Nákupy jídla', e: '🛒' },
+  { id: 'domacnost', n: 'Domácnost', e: '🧺' },
+  { id: 'restaurace', n: 'Restaurace a kavárny', e: '🍝' },
+  { id: 'cestovani', n: 'Výlety a cesty', e: '✈️' },
+  { id: 'auto', n: 'Auto a doprava', e: '🚗' },
+  { id: 'ostatni', n: 'Ostatní', e: '✨' },
+  { id: 'prispevek', n: 'Příspěvek na účet', e: '💸' },
+  { id: 'vratka', n: 'Vratka', e: '↩️' }
+];
+const CAT = Object.fromEntries(CATS.map(c => [c.id, c]));
+const FIXED = ['najem', 'pravidelne'];
+const KW = [
+  ['jidlo', /albert|billa|lidl|kaufland|tesco|penny|globus|rohlik|kosik|makro|potraviny|zabka|norma|bila labut/],
+  ['domacnost', /ikea|jysk|dm drogerie|\bdm\b|rossmann|teta|hornbach|obi|bauhaus|mobelix|xxxlutz|alza|datart|mall\.cz/],
+  ['restaurace', /restaura|bistro|cafe|kavarn|coffee|pizz|burger|sushi|wolt|bolt food|foodora|damejidlo|pub|bar\b/],
+  ['cestovani', /booking|airbnb|ryanair|wizz|easyjet|smartwings|letiste|airport|hotel|regiojet|ceske drahy|cd\.cz|leo express|flixbus|invia|cedok|kempinski/],
+  ['auto', /shell|omv|mol\b|orlen|benzina|eurooil|parking|parkov|dalnicni|myto|bolt|uber|liftago|dpmb|idos/],
+  ['pravidelne', /cez|e\.on|eon|innogy|pre\b|plyn|elektrin|o2\b|t-mobile|vodafone|internet|netflix|spotify|disney|hbo|pojist|sipo|voda|teplo|fond oprav|svj/]
+];
+const DEF = {
+  share: 40,                       // Verčin podíl v %
+  contrib: { verca: 26000, domin: 39000 },
+  rent: 42700,
+  regular: [],                     // [{name, amount}]
+  buffer: 0,                       // rezerva na účtu na začátku dat
+  myAcc: { verca: ['5708157073'], domin: [] },
+  names: { verca: 'Verča', domin: 'Domín' }
+};
+
+// ---------- databáze (Supabase, nebo demo v paměti) ----------
+const demo = new URLSearchParams(location.search).has('demo') || !window.SF_CONFIG?.url;
+let sb = null;
+const S = { user: null, member: null, members: [], tx: [], set: { ...DEF }, plans: [], m: thisMonth() };
+
+async function sbInit() {
+  if (demo) return;
+  const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
+  sb = createClient(SF_CONFIG.url, SF_CONFIG.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+  sb.auth.onAuthStateChange((ev, ses) => { if (ev === 'SIGNED_IN' && !S.user) boot(); });
+}
+const db = {
+  async user() { if (demo) return { email: 'demo@demo' }; const { data } = await sb.auth.getSession(); return data.session?.user || null; },
+  async load() {
+    if (demo) return window.__DEMO__ || { members: [{ email: 'demo@demo', name: 'Verča', person: 'verca' }], tx: [], settings: [], plans: [] };
+    const [m, t, s, p] = await Promise.all([sb.from('members').select('*'), sb.from('tx').select('*').order('d', { ascending: false }).limit(5000), sb.from('settings').select('*'), sb.from('plans').select('*').order('created_at')]);
+    for (const r of [m, t, s, p]) if (r.error) throw r.error;
+    return { members: m.data, tx: t.data, settings: s.data, plans: p.data };
+  },
+  async upsertTx(rows) { if (demo) { for (const r of rows) { const i = S.tx.findIndex(x => x.id === r.id); if (i < 0) S.tx.push(r); } return; } for (let i = 0; i < rows.length; i += 500) { const { error } = await sb.from('tx').upsert(rows.slice(i, i + 500), { onConflict: 'id', ignoreDuplicates: true }); if (error) throw error; } },
+  async updTx(id, patch) { if (demo) return; const { error } = await sb.from('tx').update(patch).eq('id', id); if (error) throw error; },
+  async delTx(id) { if (demo) return; const { error } = await sb.from('tx').delete().eq('id', id); if (error) throw error; },
+  async setSetting(k, v) { if (demo) return; const { error } = await sb.from('settings').upsert({ k, v }); if (error) throw error; },
+  async addPlan(p) { if (demo) return { ...p, id: Math.random().toString(36).slice(2) }; const { data, error } = await sb.from('plans').insert(p).select().single(); if (error) throw error; return data; },
+  async delPlan(id) { if (demo) return; const { error } = await sb.from('plans').delete().eq('id', id); if (error) throw error; }
+};
+
+// ---------- George export (CSV / XLSX) ----------
+function csvRows(text, sep) {
+  sep = sep || ','; const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) { if (ch === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === sep) { row.push(f); f = ''; }
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; }
+    else f += ch;
+  }
+  if (f || row.length) { row.push(f); rows.push(row); }
+  return rows.filter(r => r.length > 1);
+}
+function parseBankRows(h, rows) {
+  const H = h.map(x => norm(String(x || '')).trim());
+  const col = (...rx) => { for (const r of rx) { const i = H.findIndex(x => r.test(x)); if (i >= 0) return i; } return -1; };
+  const iD = col(/^datum zauctovani/, /^booking date/, /^datum provedeni/, /^datum/, /date/);
+  const iA = col(/^castka$/, /^amount$/, /castka/, /amount/);
+  if (iD < 0 || iA < 0) throw new Error('V souboru jsem nenašla sloupec s datem a částkou.');
+  const iName = col(/nazev protiuctu|nazev protistrany|protistrana|partner name|obchodnik|merchant/), iAcc = col(/cislo protiuctu|protiucet|partner account/),
+    iBank = col(/kod banky|bank code/), iVs = col(/variabilni|variable/), iMsg = col(/zprava|message|popis|reference/), iNote = col(/poznamka|note/), iType = col(/typ transakce|typ pohybu|transaction type|^typ$|^type$/);
+  const pNum = v => { if (typeof v === 'number') return v; const s = String(v || '').replace(/\s| /g, '').replace(/[−–]/g, '-').replace(/[^\d,.\-]/g, ''); return parseFloat(s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : s); };
+  const pDate = v => { if (v instanceof Date) return v.toISOString().slice(0, 10); const s = String(v || '').trim(); let m = s.match(/(\d{4})-(\d\d)-(\d\d)/); if (m) return m[0]; m = s.match(/(\d{1,2})\.\s?(\d{1,2})\.\s?(\d{4})/); return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : ''; };
+  const seen = {}; const tx = [];
+  for (const r of rows) {
+    const d = pDate(r[iD]); const a = pNum(r[iA]); if (!d || !isFinite(a) || !a) continue;
+    const name = iName >= 0 ? String(r[iName] || '').trim() : '';
+    const msg = [iMsg >= 0 ? r[iMsg] : '', iNote >= 0 ? r[iNote] : ''].map(x => String(x || '').trim()).filter(Boolean).join(' | ');
+    const cp = iAcc >= 0 && r[iAcc] ? String(r[iAcc]).trim() + (iBank >= 0 && r[iBank] ? '/' + String(r[iBank]).trim() : '') : '';
+    const type = (iType >= 0 && r[iType] ? String(r[iType]).trim() : '') || (cp ? (a > 0 ? 'Příchozí úhrada' : 'Odchozí úhrada') : 'Platba kartou');
+    const descr = [name, msg].filter(Boolean).join(' | ') || type;
+    const base = ['sp', d, a, descr].join('|'); seen[base] = (seen[base] || 0) + 1;
+    tx.push({ id: hash(base + '#' + seen[base]), d, a: +a.toFixed(2), descr, cp, vs: iVs >= 0 ? String(r[iVs] || '').trim() : '', type });
+  }
+  return tx;
+}
+function parseBankCsv(text) {
+  text = text.replace(/^﻿/, ''); const first = text.split(/\r?\n/)[0] || '';
+  const sep = (first.match(/;/g) || []).length > (first.match(/,/g) || []).length ? ';' : (first.includes('\t') ? '\t' : ',');
+  const rows = csvRows(text, sep).filter(r => r.some(x => String(x).trim()));
+  const hi = rows.findIndex(r => r.some(x => /datum|date/i.test(x)) && r.some(x => /částka|castka|amount/i.test(x)));
+  if (hi < 0) throw new Error('Tohle nevypadá jako export pohybů z George.');
+  return parseBankRows(rows[hi], rows.slice(hi + 1));
+}
+async function parseFile(file) {
+  if (/\.xlsx?$/i.test(file.name)) {
+    const XLSX = await import('https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.mjs');
+    const wb = XLSX.read(await file.arrayBuffer(), { cellDates: true });
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: '' });
+    const hi = rows.findIndex(r => r.some(x => /datum|date/i.test(x)) && r.some(x => /částka|castka|amount/i.test(x)));
+    if (hi < 0) throw new Error('Tohle nevypadá jako export pohybů z George.');
+    return parseBankRows(rows[hi], rows.slice(hi + 1));
+  }
+  return parseBankCsv(await file.text());
+}
+
+// ---------- třídění ----------
+function guessWho(t) {
+  const s = norm(t.descr + ' ' + t.cp), set = S.set;
+  for (const p of ['verca', 'domin']) if ((set.myAcc[p] || []).some(n => n && t.cp.includes(n))) return p;
+  if (/dominik|domin/.test(s)) return 'domin';
+  if (/veronik|silberger/.test(s)) return 'verca';
+  return null;
+}
+function categorize(t) {
+  if (t.a > 0) { const w = guessWho(t); return w ? { cat: 'prispevek', who: w } : { cat: 'vratka', who: null }; }
+  if (Math.abs(Math.abs(t.a) - S.set.rent) < 1 || /najem|najemne/.test(norm(t.descr))) return { cat: 'najem', who: null };
+  const s = norm(t.descr);
+  for (const r of S.set.regular) if (r.name && (s.includes(norm(r.name)) || Math.abs(Math.abs(t.a) - r.amount) < 1 && r.amount > 0)) return { cat: 'pravidelne', who: null };
+  for (const [c, rx] of KW) if (rx.test(s)) return { cat: c, who: null };
+  return { cat: 'ostatni', who: null };
+}
+const merchant = t => (t.descr || '').split('|')[0].trim() || t.type || 'Bez názvu';
+
+// ---------- výpočty ----------
+const inM = m => S.tx.filter(t => String(t.d).slice(0, 7) === m);
+function month(m) {
+  const tx = inM(m), set = S.set;
+  const got = { verca: 0, domin: 0 };
+  for (const t of tx) {
+    if (t.cat === 'prispevek' && t.who && t.a > 0) got[t.who] += +t.a;
+    if (t.manual && t.who && t.a < 0) got[t.who] += -t.a;      // zaplaceno ze svého za společné
+  }
+  const exp = set.contrib;
+  const income = Math.max(got.verca, exp.verca) + Math.max(got.domin, exp.domin);
+  const fixedPlan = set.rent + set.regular.reduce((s, r) => s + (+r.amount || 0), 0);
+  const fixedPaid = -tx.filter(t => t.a < 0 && FIXED.includes(t.cat)).reduce((s, t) => s + +t.a, 0);
+  const fixed = Math.max(fixedPlan, fixedPaid);
+  const byCat = {};
+  for (const t of tx) {
+    if (t.cat === 'prispevek' || FIXED.includes(t.cat)) continue;
+    const c = t.cat === 'vratka' ? 'ostatni' : t.cat;
+    (byCat[c] = byCat[c] || []).push(t);
+  }
+  const variable = -tx.filter(t => !FIXED.includes(t.cat) && t.cat !== 'prispevek').reduce((s, t) => s + +t.a, 0);
+  const free = income - fixed;
+  const left = free - variable;
+  return { tx, got, exp, income, fixed, fixedPlan, fixedPaid, variable, free, left, byCat };
+}
+function months() {
+  const ms = [...new Set(S.tx.map(t => String(t.d).slice(0, 7)))].sort();
+  return ms;
+}
+function reserve() {
+  // rezerva = počáteční rezerva + co zbylo v ukončených měsících
+  const cur = thisMonth();
+  const done = months().filter(m => m < cur);
+  const sum = done.reduce((s, m) => s + month(m).left, 0);
+  const last = done.slice(-3).map(m => month(m).left);
+  const avg = last.length ? last.reduce((a, b) => a + b, 0) / last.length : month(cur).free * 0.15;
+  return { reserve: (+S.set.buffer || 0) + sum, avg };
+}
+function yearSplit(y) {
+  const got = { verca: 0, domin: 0 }, rows = [];
+  for (const m of months().filter(m => m.startsWith(y))) { const x = month(m).got; got.verca += x.verca; got.domin += x.domin; rows.push([m, x]); }
+  return { got, rows };
+}
+
+// ---------- vykreslení ----------
+function ringSvg(frac, col) {
+  const R = 100, C = 2 * Math.PI * R, f = Math.max(0, Math.min(1, frac));
+  return `<svg width="230" height="230" viewBox="0 0 230 230"><circle cx="115" cy="115" r="${R}" fill="none" stroke="#2a2436" stroke-width="16"/>
+  <circle cx="115" cy="115" r="${R}" fill="none" stroke="${col}" stroke-width="16" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - f)}" style="transition:stroke-dashoffset 1s ease;filter:drop-shadow(0 0 10px ${col}66)"/></svg>`;
+}
+function render() {
+  const m = S.m, x = month(m), set = S.set, N = set.names, sh = set.share / 100;
+  const isCur = m === thisMonth();
+  const col = x.left >= 0 ? 'var(--grn)' : 'var(--red)';
+  const frac = x.free > 0 ? x.left / x.free : 0;
+  const missing = { verca: Math.max(0, x.exp.verca - x.got.verca), domin: Math.max(0, x.exp.domin - x.got.domin) };
+  let status;
+  if (x.left < 0) { const need = -x.left; status = `<div class="pill red">Je potřeba doplnit ${kc(need)} · ${N.verca} ${kc(need * sh)}, ${N.domin} ${kc(need * (1 - sh))}</div>`; }
+  else status = `<div class="pill grn">${isCur ? 'Zatím to vychází, nic doplňovat nemusíte' : 'Měsíc vyšel, nic se nedoplňovalo'}</div>`;
+
+  // kategorie
+  const cats = Object.entries(x.byCat).map(([c, l]) => [c, -l.reduce((s, t) => s + +t.a, 0), l]).filter(c => c[1] > 0).sort((a, b) => b[1] - a[1]);
+  const maxC = Math.max(1, ...cats.map(c => c[1]));
+  const fixedRows = [['🏠', 'Nájem', set.rent], ...set.regular.map(r => ['🔁', r.name, +r.amount])];
+  const planned = set.regular.map(r => norm(r.name)).filter(Boolean);
+  const paidFix = {}; for (const t of x.tx) if (t.cat === 'pravidelne' && t.a < 0) { const k = merchant(t); if (!planned.some(pn => norm(k).includes(pn))) paidFix[k] = (paidFix[k] || 0) - +t.a; }
+  for (const [k, v] of Object.entries(paidFix)) fixedRows.push(['🔁', k, v]);
+
+  // rozdělení příspěvků
+  const tot = x.got.verca + x.got.domin;
+  const y = yearSplit(m.slice(0, 4)), yt = y.got.verca + y.got.domin;
+  const diffV = y.got.verca - yt * sh;
+  let fair;
+  if (yt === 0) fair = 'Zatím tu nejsou žádné příspěvky.';
+  else if (Math.abs(diffV) < 500) fair = `Letos to sedí přesně podle domluvy ${set.share}:${100 - set.share}. 🤝`;
+  else if (diffV > 0) fair = `Letos poslala <b>${N.verca}</b> o <b>${kc(diffV)}</b> víc, než je její ${set.share}% podíl.`;
+  else fair = `Letos poslal <b>${N.domin}</b> o <b>${kc(-diffV)}</b> víc, než je jeho ${100 - set.share}% podíl.`;
+
+  const rv = reserve();
+  const plansHtml = S.plans.map(p => afford(p, rv)).join('');
+
+  $('#app').innerHTML = `
+  <div class="top"><h1>Společné finance</h1><div style="display:flex;gap:8px"><button class="ib" id="bImp" title="Nahrát pohyby">⤒</button><button class="ib" id="bSet" title="Nastavení">⚙︎</button></div></div>
+  <div class="hero">
+    <div class="mnav"><button id="mPrev">‹</button><b>${mName(m)}</b><button id="mNext" ${isCur ? 'style="visibility:hidden"' : ''}>›</button></div>
+    <div class="ring">${ringSvg(frac, col)}<div class="in"><div class="mut sm">${x.left >= 0 ? (isCur ? 'zbývá do konce měsíce' : 'zbylo') : 'chybí'}</div><div class="big" style="color:${col}">${kc(Math.abs(x.left))}</div><div class="mut xs">z ${kc(x.free)} po nájmu a platbách</div></div></div>
+    ${status}
+  </div>
+
+  <div class="card">
+    <h2>Kdo kolik poslal</h2>
+    <div class="bar" style="height:14px">${tot ? `<i style="width:${x.got.verca / tot * 100}%;background:var(--v)"></i><i style="width:${x.got.domin / tot * 100}%;background:var(--d)"></i>` : ''}</div>
+    <div class="who">
+      <div><span class="dot" style="background:var(--v)"></span><b>${N.verca}</b><div class="big" style="font-size:22px;margin-top:4px">${kc(x.got.verca)}</div><div class="mut xs">${missing.verca ? `ještě ${kc(missing.verca)} z ${kc(x.exp.verca)}` : `domluveno ${kc(x.exp.verca)} ✓`}</div></div>
+      <div><span class="dot" style="background:var(--d)"></span><b>${N.domin}</b><div class="big" style="font-size:22px;margin-top:4px">${kc(x.got.domin)}</div><div class="mut xs">${missing.domin ? `ještě ${kc(missing.domin)} z ${kc(x.exp.domin)}` : `domluveno ${kc(x.exp.domin)} ✓`}</div></div>
+    </div>
+    <div class="sm">${fair}</div>
+    <details style="margin-top:12px"><summary class="mut sm">Po měsících ›</summary>
+      ${y.rows.map(([mm, g]) => `<div class="row sm"><span>${MES[+mm.slice(5) - 1]}</span><span><span style="color:var(--v)">${kc(g.verca)}</span> · <span style="color:var(--d)">${kc(g.domin)}</span></span></div>`).join('') || '<div class="mut sm">Zatím nic.</div>'}
+      <div class="row sm"><b>Celkem ${m.slice(0, 4)}</b><b><span style="color:var(--v)">${kc(y.got.verca)}</span> · <span style="color:var(--d)">${kc(y.got.domin)}</span></b></div>
+    </details>
+    <button class="btn ghost" id="bManual" style="font-size:14px;padding:12px">+ Zaplatil/a jsem něco společného ze svého</button>
+  </div>
+
+  <div class="card">
+    <h2>Na co jde společný účet</h2>
+    <details class="cat"><summary><div class="row" style="padding:0"><span>🏠 Nájem a pravidelné platby</span><b>${kc(x.fixed)}</b></div><div class="bar"><i style="width:100%;background:var(--vio);opacity:.55"></i></div></summary>
+      ${fixedRows.map(r => `<div class="sub row" style="padding:4px 0 4px 30px"><span>${r[0]} ${esc(r[1])}</span><span>${kc(r[2])}</span></div>`).join('')}
+    </details>
+    ${cats.map(([c, v, l]) => {
+      const mer = {}; for (const t of l) { const k = merchant(t); mer[k] = (mer[k] || 0) - +t.a; }
+      return `<details class="cat"><summary><div class="row" style="padding:0"><span>${CAT[c]?.e || '✨'} ${CAT[c]?.n || c}</span><b>${kc(v)}</b></div><div class="bar"><i style="width:${v / maxC * 100}%;background:var(--vio)"></i></div></summary>
+      ${Object.entries(mer).sort((a, b) => b[1] - a[1]).map(([k, s]) => `<div class="sub row" style="padding:4px 0 4px 30px"><span class="mut">${esc(k)}</span><span>${kc(s)}</span></div>`).join('')}</details>`;
+    }).join('') || `<div class="mut sm" style="margin-top:8px">${S.tx.length ? 'V tomhle měsíci zatím žádné další útraty.' : 'Nahraj export pohybů z George (tlačítko ⤒ nahoře).'}</div>`}
+  </div>
+
+  <div class="card">
+    <h2>Můžeme si to dovolit?</h2>
+    <div class="mut sm">Napiš, co plánujete, a kolik to bude stát.</div>
+    <div class="two" style="margin-top:12px"><input id="pName" placeholder="Víkend v Krkonoších"><input id="pPrice" inputmode="numeric" placeholder="Cena Kč" style="max-width:130px"></div>
+    <select id="pMonth" style="margin-top:10px">${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(i => { const mm = addM(thisMonth(), i); return `<option value="${mm}">${i === 0 ? 'Teď / tento měsíc' : 'V ' + MES2[+mm.slice(5) - 1] + (mm.slice(0, 4) !== thisMonth().slice(0, 4) ? ' ' + mm.slice(0, 4) : '')}</option>`; }).join('')}</select>
+    <button class="btn" id="pGo">Spočítat</button>
+    ${plansHtml}
+    <div class="mut xs" style="margin-top:12px">Rezerva na účtu podle dat: ${kc(rv.reserve)} · průměrně zbývá ${kc(rv.avg)} měsíčně</div>
+  </div>
+
+  <div class="card">
+    <details><summary><h2 style="margin:0">Všechny pohyby v ${MES2[+m.slice(5) - 1]} <span class="chip">${x.tx.length}</span></h2></summary>
+    <div style="margin-top:10px">${x.tx.slice().sort((a, b) => String(b.d).localeCompare(String(a.d))).map(t => `<div class="tx" data-id="${t.id}"><div class="n">${CAT[t.cat]?.e || '•'} ${esc(merchant(t))}${t.who ? ` <span class="chip">${N[t.who]}</span>` : ''}<div class="mut xs">${+String(t.d).slice(8)}. ${+String(t.d).slice(5, 7)}. · ${CAT[t.cat]?.n || ''}</div></div><b class="${t.a > 0 ? 'pos' : 'neg'}">${t.a > 0 ? '+' : ''}${kc(t.a)}</b></div>`).join('') || '<div class="mut sm">Nic.</div>'}</div></details>
+  </div>
+  <input type="file" id="fImp" accept=".csv,.xlsx,.xls,text/csv" style="display:none">`;
+
+  $('#mPrev').onclick = () => { S.m = addM(S.m, -1); render(); };
+  $('#mNext').onclick = () => { if (S.m < thisMonth()) { S.m = addM(S.m, 1); render(); } };
+  $('#bImp').onclick = () => $('#fImp').click();
+  $('#fImp').onchange = e => importFile(e.target.files[0]);
+  $('#bSet').onclick = settingsSheet;
+  $('#bManual').onclick = manualSheet;
+  $('#pGo').onclick = addPlan;
+  document.querySelectorAll('.tx').forEach(el => el.onclick = () => txSheet(el.dataset.id));
+  document.querySelectorAll('[data-delplan]').forEach(el => el.onclick = async () => { await db.delPlan(el.dataset.delplan); S.plans = S.plans.filter(p => p.id !== el.dataset.delplan); render(); });
+}
+
+function afford(p, rv) {
+  const sh = S.set.share / 100, N = S.set.names, cur = thisMonth();
+  const ahead = Math.max(0, monthsBetween(cur, p.month || cur));
+  const nowLeft = Math.max(0, month(cur).left);
+  const avail = rv.reserve + nowLeft + Math.max(0, rv.avg) * ahead;
+  let head, col;
+  if (p.price <= avail) { head = `✅ Ano, ${ahead ? 'do té doby na to budete mít' : 'máte na to'}`; col = 'var(--grn)'; }
+  else {
+    const gap = p.price - avail;
+    const more = rv.avg > 0 ? Math.ceil(gap / rv.avg) : null;
+    head = `🟠 Zatím chybí ${kc(gap)}`; col = 'var(--red)';
+    head += `<div class="sm mut" style="margin-top:6px">${more && more <= 24 ? `Stačí počkat ještě ${more} ${more === 1 ? 'měsíc' : more < 5 ? 'měsíce' : 'měsíců'}, nebo doplnit:` : 'Doplnit by bylo potřeba:'} ${N.verca} ${kc(gap * sh)}, ${N.domin} ${kc(gap * (1 - sh))}</div>`;
+  }
+  return `<div class="res"><div class="row" style="padding:0"><b>${esc(p.name)}</b><span>${kc(p.price)}<button data-delplan="${p.id}" style="background:none;border:0;color:var(--mut);font-size:16px;margin-left:6px;cursor:pointer">✕</button></span></div>
+    <div style="margin-top:8px;color:${col}">${head}</div>
+    <div class="mut xs" style="margin-top:8px">${p.month && p.month !== cur ? 'V ' + MES2[+p.month.slice(5) - 1] + ' · ' : ''}podíl ${N.verca} ${kc(p.price * sh)} · ${N.domin} ${kc(p.price * (1 - sh))}</div></div>`;
+}
+const monthsBetween = (a, b) => (+b.slice(0, 4) - +a.slice(0, 4)) * 12 + (+b.slice(5) - +a.slice(5));
+
+async function addPlan() {
+  const name = $('#pName').value.trim() || 'Výlet', price = parseFloat(($('#pPrice').value || '').replace(/\s/g, '').replace(',', '.'));
+  if (!(price > 0)) return toast('Napiš cenu');
+  try { const p = await db.addPlan({ name, price, month: $('#pMonth').value, created_by: S.member?.person || null }); S.plans.push(p); render(); }
+  catch (e) { toast('Nepovedlo se uložit: ' + e.message); }
+}
+
+async function importFile(file) {
+  if (!file) return;
+  try {
+    const rows = await parseFile(file);
+    const have = new Set(S.tx.map(t => t.id));
+    const fresh = rows.filter(t => !have.has(t.id)).map(t => ({ ...t, ...categorize(t) }));
+    await db.upsertTx(fresh);
+    if (!demo) S.tx.push(...fresh);
+    const ms = [...new Set(rows.map(t => t.d.slice(0, 7)))].sort();
+    if (ms.length) S.m = ms[ms.length - 1] > thisMonth() ? thisMonth() : ms[ms.length - 1];
+    render(); toast(fresh.length ? `Přidáno ${fresh.length} pohybů` : 'Všechno už tu bylo');
+  } catch (e) { toast(e.message); }
+}
+
+function openSheet(html) { $('#sheetIn').innerHTML = html; $('#sheet').classList.add('on'); }
+function closeSheet() { $('#sheet').classList.remove('on'); }
+$('#sheet').onclick = e => { if (e.target.id === 'sheet') closeSheet(); };
+
+function txSheet(id) {
+  const t = S.tx.find(x => x.id === id); if (!t) return;
+  const N = S.set.names;
+  openSheet(`<h2>${esc(merchant(t))}</h2><div class="mut sm">${esc(t.descr)}<br>${t.d} · <b>${kc(t.a)}</b></div>
+  <label>Kategorie</label><select id="eCat">${CATS.map(c => `<option value="${c.id}" ${c.id === t.cat ? 'selected' : ''}>${c.e} ${c.n}</option>`).join('')}</select>
+  <label>${t.a > 0 ? 'Kdo poslal' : 'Kdo zaplatil ze svého (jen u ručně přidaných)'}</label><select id="eWho"><option value="">—</option><option value="verca" ${t.who === 'verca' ? 'selected' : ''}>${N.verca}</option><option value="domin" ${t.who === 'domin' ? 'selected' : ''}>${N.domin}</option></select>
+  <button class="btn" id="eSave">Uložit</button>${t.manual ? '<button class="btn ghost" id="eDel">Smazat</button>' : ''}`);
+  $('#eSave').onclick = async () => { const patch = { cat: $('#eCat').value, who: $('#eWho').value || null }; try { await db.updTx(id, patch); Object.assign(t, patch); closeSheet(); render(); } catch (e) { toast(e.message); } };
+  if (t.manual) $('#eDel').onclick = async () => { try { await db.delTx(id); S.tx = S.tx.filter(x => x.id !== id); closeSheet(); render(); } catch (e) { toast(e.message); } };
+}
+
+function manualSheet() {
+  const N = S.set.names, me = S.member?.person || 'verca';
+  openSheet(`<h2>Zaplaceno ze svého</h2><div class="mut sm">Třeba ubytování nebo letenky, které někdo zaplatil ze svého účtu. Započítá se mu to jako příspěvek a zároveň jako společná útrata.</div>
+  <label>Kdo platil</label><select id="mWho"><option value="verca" ${me === 'verca' ? 'selected' : ''}>${N.verca}</option><option value="domin" ${me === 'domin' ? 'selected' : ''}>${N.domin}</option></select>
+  <label>Za co</label><input id="mNote" placeholder="Booking – Pec pod Sněžkou">
+  <div class="two"><div><label>Částka</label><input id="mAmt" inputmode="numeric" placeholder="Kč"></div><div><label>Datum</label><input id="mDate" type="date" value="${new Date().toISOString().slice(0, 10)}"></div></div>
+  <label>Kategorie</label><select id="mCat">${CATS.filter(c => !['prispevek', 'vratka'].includes(c.id)).map(c => `<option value="${c.id}" ${c.id === 'cestovani' ? 'selected' : ''}>${c.e} ${c.n}</option>`).join('')}</select>
+  <button class="btn" id="mSave">Přidat</button>`);
+  $('#mSave').onclick = async () => {
+    const a = parseFloat(($('#mAmt').value || '').replace(/\s/g, '').replace(',', '.')); if (!(a > 0)) return toast('Napiš částku');
+    const t = { id: 'm' + Date.now().toString(36), d: $('#mDate').value, a: -a, descr: $('#mNote').value.trim() || 'Zaplaceno ze svého', cp: '', vs: '', type: 'Ručně', cat: $('#mCat').value, who: $('#mWho').value, manual: true };
+    try { await db.upsertTx([t]); if (!demo) S.tx.push(t); S.m = t.d.slice(0, 7); closeSheet(); render(); } catch (e) { toast(e.message); }
+  };
+}
+
+function settingsSheet() {
+  const s = S.set, N = s.names;
+  const hasDomin = S.members.some(m => m.person === 'domin');
+  openSheet(`<h2>Nastavení</h2>
+  <div class="two"><div><label>${N.verca} posílá měsíčně</label><input id="sV" inputmode="numeric" value="${s.contrib.verca}"></div><div><label>${N.domin} posílá měsíčně</label><input id="sD" inputmode="numeric" value="${s.contrib.domin}"></div></div>
+  <label>Podíl ${N.verca} / ${N.domin} (%)</label><input id="sSh" inputmode="numeric" value="${s.share}">
+  <label>Nájem</label><input id="sRent" inputmode="numeric" value="${s.rent}">
+  <label>Pravidelné platby (energie, internet, pojištění…)</label><div id="regs">${s.regular.map(r => regRow(r)).join('')}</div>
+  <button class="btn ghost" id="sAddReg" style="padding:11px;font-size:14px">+ Přidat platbu</button>
+  <label>Rezerva na účtu na začátku nahraných dat</label><input id="sBuf" inputmode="numeric" value="${s.buffer || 0}">
+  <button class="btn" id="sSave">Uložit</button>
+  <div class="card" style="background:var(--card2);margin-top:18px">
+    <b>${hasDomin ? '✓ ' + N.domin + ' je připojený' : 'Připojit ' + N.domin}</b>
+    ${hasDomin ? '' : `<div class="sm mut" style="margin-top:6px">${N.domin} si otevře tuhle stránku, zadá svůj e-mail a pak tenhle kód:</div><div class="big" id="inv" style="letter-spacing:4px;margin-top:8px">${s.invite || '······'}</div><button class="btn ghost" id="sInv" style="padding:11px;font-size:14px">${s.invite ? 'Nový kód' : 'Vytvořit kód'}</button>`}
+  </div>
+  ${demo ? '' : '<button class="btn ghost" id="sOut">Odhlásit se z tohoto zařízení</button>'}`);
+  $('#sAddReg').onclick = () => $('#regs').insertAdjacentHTML('beforeend', regRow({ name: '', amount: '' }));
+  $('#regs').onclick = e => { if (e.target.dataset.rm !== undefined) e.target.parentElement.remove(); };
+  const n = id => parseFloat(($(id).value || '0').replace(/\s/g, '').replace(',', '.')) || 0;
+  $('#sSave').onclick = async () => {
+    const regular = [...document.querySelectorAll('#regs .reg')].map(r => ({ name: r.children[0].value.trim(), amount: parseFloat(r.children[1].value.replace(/\s/g, '')) || 0 })).filter(r => r.name || r.amount);
+    const v = { contrib: { verca: n('#sV'), domin: n('#sD') }, share: n('#sSh') || 40, rent: n('#sRent'), regular, buffer: n('#sBuf') };
+    try { for (const [k, val] of Object.entries(v)) await db.setSetting(k, val); Object.assign(S.set, v); closeSheet(); render(); toast('Uloženo'); } catch (e) { toast(e.message); }
+  };
+  if ($('#sInv')) $('#sInv').onclick = async () => { const code = String(Math.floor(100000 + Math.random() * 900000)); try { await db.setSetting('invite', code); S.set.invite = code; $('#inv').textContent = code; } catch (e) { toast(e.message); } };
+  if ($('#sOut')) $('#sOut').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+}
+const regRow = r => `<div class="reg"><input placeholder="Název" value="${esc(r.name)}"><input inputmode="numeric" placeholder="Kč" value="${r.amount}"><button data-rm>✕</button></div>`;
+
+// ---------- přihlášení ----------
+function loginView(msg) {
+  $('#app').innerHTML = `<div class="center"><div style="font-size:44px">💞</div><h1 style="margin:10px 0 6px">Společné finance</h1><div class="mut">Přihlášení stačí jednou na každém zařízení.</div>
+  <label>Tvůj e-mail</label><input id="lEm" type="email" autocomplete="email" placeholder="jmeno@email.cz">
+  <button class="btn" id="lGo">Poslat přihlašovací e-mail</button>
+  <div id="lCode" style="display:none" class="mut sm"><p style="margin-top:18px">📬 E-mail je na cestě. Otevři ho <b>na tomhle zařízení</b> a klikni na <b>Sign in</b>.</p><p>Na iPhonu se nejdřív přihlas v Safari a teprve potom si appku přidej na plochu (Sdílet → Přidat na plochu).</p></div>
+  ${msg ? `<div class="pill red" style="margin-top:16px">${msg}</div>` : ''}</div>`;
+  $('#lGo').onclick = async () => {
+    const email = $('#lEm').value.trim(); if (!email) return;
+    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
+    if (error) return toast(error.message);
+    $('#lCode').style.display = 'block'; $('#lGo').textContent = 'Poslat znovu';
+  };
+}
+function joinView() {
+  $('#app').innerHTML = `<div class="center"><div style="font-size:44px">🔑</div><h1 style="margin:10px 0 6px">Skoro hotovo</h1><div class="mut">Přihlášen/a jako ${esc(S.user.email)}. Zadej kód, který Verča vidí v nastavení appky.</div>
+  <input id="jCode" inputmode="numeric" maxlength="6" placeholder="Kód" style="margin-top:16px;letter-spacing:6px;text-align:center;font-size:22px"><button class="btn" id="jGo">Připojit se</button>
+  <button class="btn ghost" id="jOut">Jiný e-mail</button></div>`;
+  $('#jGo').onclick = async () => { const { data, error } = await sb.rpc('join_household', { code: $('#jCode').value.trim() }); if (error || !data) return toast('Kód nesedí'); boot(); };
+  $('#jOut').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+}
+
+async function boot() {
+  try {
+    if (!sb && !demo) await sbInit();
+    S.user = await db.user();
+    if (!S.user) return loginView();
+    const d = await db.load();
+    S.members = d.members;
+    S.member = d.members.find(m => m.email.toLowerCase() === S.user.email.toLowerCase());
+    if (!S.member) return joinView();
+    S.tx = d.tx; S.plans = d.plans;
+    S.set = { ...DEF, contrib: { ...DEF.contrib } };
+    for (const r of d.settings) S.set[r.k] = r.v;
+    render();
+  } catch (e) { $('#app').innerHTML = `<div class="center"><div class="pill red">Něco se nepovedlo: ${esc(e.message)}</div></div>`; }
+}
+window.__sf = { S, month, render, parseBankCsv, categorize, importFile };
+boot();
+</script>
+</body>
+</html>
