@@ -411,6 +411,59 @@ function miniRing(frac, col, size) {
   const r = size / 2 - 7, C = 2 * Math.PI * r, f = Math.max(0, Math.min(1, frac));
   return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="transform:rotate(-90deg)"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="#2a2436" stroke-width="8"/>${f > 0 ? `<circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${col}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C * f} ${C}"/>` : ''}</svg>`;
 }
+// Průměrná dvoučlenná domácnost v ČR za měsíc (ČSÚ, Statistika rodinných účtů 2025: celkem 216 214 Kč/os./rok,
+// potraviny 40 071, bydlení a energie 54 042; ostatní položky dopočtené z jejich obvyklého podílu na výdajích).
+const BENCH = { jidlo: 6700, restaurace: 2500, auto: 3800, domacnost: 2000, nakupy: 1500, zdravi: 1100, cestovani: 3400, bydleni: 9000 };
+function insight() {
+  const cur = thisMonth();
+  const ms = months().filter(m => m < cur).slice(-3);   // poslední tři celé měsíce = typický měsíc
+  if (!ms.length) return null;
+  const avg = {};
+  for (const m of ms) for (const t of inM(m)) {
+    if (t.a >= 0 || ['najem', 'pravidelne', 'prispevek', 'prijem', 'vratka'].includes(t.cat) || t.a < -10000) continue;
+    avg[t.cat] = (avg[t.cat] || 0) - t.a / ms.length;
+  }
+  const yr = cur.slice(0, 4);
+  const travelYear = -S.tx.filter(t => String(t.d).startsWith(yr) && t.cat === 'cestovani' && t.a < 0).reduce((s, t) => s + +t.a, 0);
+  return { ms, avg, travelYear };
+}
+function insightCard() {
+  const ins = insight(); if (!ins) return '';
+  const set = S.set, N = set.names, sh = set.share / 100, rv = reserve();
+  const inc = rv.inc, rent = rv.fix;
+  const rows = [['jidlo', 'Nákupy jídla'], ['restaurace', 'Restaurace a kavárny'], ['auto', 'Auto a doprava'], ['domacnost', 'Domácnost a nábytek'], ['nakupy', 'Oblečení a nákupy'], ['zdravi', 'Zdraví a sport'], ['cestovani', 'Výlety a cesty']];
+  const cmp = rows.map(([c, n]) => { const v = Math.round(ins.avg[c] || 0), b = BENCH[c]; return { c, n, v, b, ratio: b ? v / b : 0 }; });
+  const max = Math.max(...cmp.map(r => Math.max(r.v, r.b)), 1);
+  const row = r => `<div style="padding:10px 0;border-top:1px solid var(--line)">
+      <div class="row sm" style="padding:0"><span class="lbl">${icoB(CAT[r.c].e)}${r.n}</span><b style="color:${r.v > r.b * 1.2 ? 'var(--red)' : r.v && r.v < r.b * .8 ? 'var(--grn)' : 'var(--tx)'}">${kc(r.v)}</b></div>
+      <div style="margin:8px 0 0 48px"><div class="bar" style="height:8px"><i style="width:${r.v / max * 100}%;background:var(--vio)"></i></div>
+      <div class="bar" style="height:8px;margin-top:4px;background:none"><i style="width:${r.b / max * 100}%;background:var(--mut);opacity:.45;border-radius:8px"></i></div>
+      <div class="xs mut" style="margin-top:4px">průměrná domácnost ${kc(r.b)}</div></div></div>`;
+  // doporučení
+  const tips = [];
+  const rentPct = Math.round(rent / inc * 100);
+  tips.push(['home', `Nájem a pravidelné platby berou <b>${rentPct} %</b> z toho, co měsíčně posíláte. Na všechno ostatní zbývá ${kc(inc - rent)}. Průměrná dvoučlenná domácnost dá za bydlení a energie kolem ${kc(BENCH.bydleni)}, jenže včetně lidí ve vlastním bytě. U nájmu v novostavbě je vyšší částka běžná, jen počítejte s tím, že rozpočet na zbytek je tím menší.`]);
+  const over = cmp.filter(r => r.c !== 'cestovani' && r.v > r.b * 1.2 && r.v - r.b > 800).sort((a, b) => (b.v - b.b) - (a.v - a.b)).slice(0, 2);
+  for (const r of over) tips.push([CAT[r.c].e, `<b>${r.n}</b>: utrácíte asi ${kc(r.v)} měsíčně, průměr je ${kc(r.b)}. Kdybyste se k průměru přiblížili, ušetříte až ${kc(r.v - r.b)} měsíčně, tedy ${kc((r.v - r.b) * 12)} za rok.`]);
+  const food = ins.avg.jidlo || 0, out = ins.avg.restaurace || 0;
+  if (food && out > food * .5) tips.push(['fork', `Za jídlo venku dáváte ${Math.round(out / food * 100)} % toho, co za nákupy jídla. Průměrná domácnost má poměr zhruba třetinový. Nejjednodušší úspora bývá vařit doma o jeden dva večery týdně víc.`]);
+  const good = cmp.filter(r => r.c !== 'cestovani' && r.v && r.v < r.b * .8).map(r => r.n.toLowerCase());
+  if (good.length) tips.push(['check', `Pod průměrem jste u položek: ${good.join(', ')}. To je super.`]);
+  if (ins.travelYear > 0) { const m = Math.ceil(ins.travelYear / 12 / 100) * 100; tips.push(['plane', `Na výlety šlo letos ${kc(ins.travelYear)}. Zkuste na ně posílat zvlášť pevnou částku, třeba ${kc(m)} měsíčně (${N.verca} ${kc(m * sh)}, ${N.domin} ${kc(m * (1 - sh))}). Dovolená pak nebude rozpočet rozhazovat a v počítadle „Můžeme si to dovolit?“ uvidíte, kdy na ni našetříte.`]); }
+  const keep = rent * 3;
+  tips.push(['cash', rv.balance >= keep ? `Na účtu máte rezervu ${kc(rv.balance)}, to jsou víc než 3 nájmy. Výborné. Co je nad touhle rezervou (${kc(keep)}), můžete použít na výlety nebo odložit stranou.` : `Doporučuje se mít na společném účtu rezervu aspoň na 3 nájmy, u vás ${kc(keep)}. Teď máte ${kc(rv.balance)}, takže chybí ${kc(keep - rv.balance)}. Klidně po malých částkách navíc každý měsíc.`]);
+  const mn = ins.ms.map(m => MES[+m.slice(5) - 1]);
+  return `<div class="card" id="insight">
+    <h2>Jak hospodaříme</h2>
+    <div class="mut sm" style="margin:-6px 0 8px">Náš typický měsíc (průměr za ${mn.join(', ')}, bez jednorázových plateb nad 10 000 Kč) proti průměrné dvoučlenné domácnosti v Česku podle ČSÚ.</div>
+    <div class="xs mut" style="display:flex;gap:14px;margin-bottom:4px"><span><span class="dot" style="background:var(--vio)"></span>my</span><span><span class="dot" style="background:var(--mut);opacity:.45"></span>průměr ČR</span></div>
+    ${cmp.map(row).join('')}
+  </div>
+  <div class="card">
+    <h2>Doporučení</h2>
+    ${tips.map(([i, t]) => `<div class="lbl" style="align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)">${icoB(i)}<div class="sm" style="line-height:1.5">${t}</div></div>`).join('')}
+  </div>`;
+}
 function renderRok() {
   const y = S.y, set = S.set, N = set.names, sh = set.share / 100;
   const ms = Array.from({ length: 12 }, (_, i) => y + '-' + String(i + 1).padStart(2, '0'));
@@ -442,6 +495,7 @@ function renderRok() {
     <div class="mut sm" style="margin:-6px 0 18px">Kolik procent z poslaných peněz jsme v každém měsíci utratili. Pod kroužkem je útrata z poslaného v tisících. Klepnutím otevřeš měsíc.</div>
     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:22px 8px">${cells}</div>
   </div>
+  ${insightCard()}
   <div class="card">
     <h2>Kdo kolik poslal za rok</h2>
     <div class="bar" style="height:14px">${tot ? `<i style="width:${got.verca / tot * 100}%;background:var(--v)"></i><i style="width:${got.domin / tot * 100}%;background:var(--d)"></i>` : ''}</div>
@@ -545,6 +599,8 @@ function render() {
     }).join('') || `<div class="mut sm" style="margin-top:8px">${S.tx.length ? 'V tomhle měsíci zatím žádné další útraty.' : 'Nahraj výpisy v PDF nebo export z George (šipka nahoře). Můžeš jich vybrat víc najednou.'}</div>`}
   </div>
 
+  <button class="card" id="bIns" style="display:flex;align-items:center;gap:12px;width:100%;border:0;color:var(--tx);text-align:left;cursor:pointer;font:inherit">${icoB('pulse')}<div style="flex:1"><b>Jak hospodaříme</b><div class="mut sm">Srovnání s ostatními domácnostmi a doporučení</div></div><span class="mut" style="font-size:20px">›</span></button>
+
   <div class="card">
     <h2>Můžeme si to dovolit?</h2>
     <div class="mut sm">Napiš, co plánujete, a kolik to bude stát.</div>
@@ -564,6 +620,7 @@ function render() {
   $('#mPrev').onclick = () => { S.m = addM(S.m, -1); render(); };
   $('#mNext').onclick = () => { if (S.m < thisMonth()) { S.m = addM(S.m, 1); render(); } };
   $('#bImp').onclick = () => $('#fImp').click();
+  $('#bIns').onclick = () => { S.view = 'rok'; S.y = thisMonth().slice(0, 4); render(); setTimeout(() => $('#insight')?.scrollIntoView({ behavior: 'smooth' }), 50); };
   $('#bRok').onclick = () => { S.view = 'rok'; S.y = S.m.slice(0, 4); render(); scrollTo(0, 0); };
   $('#fImp').onchange = e => importFile(e.target.files);
   $('#bSet').onclick = settingsSheet;
